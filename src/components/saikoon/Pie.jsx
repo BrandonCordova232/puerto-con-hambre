@@ -1,5 +1,9 @@
-import { IcoWhatsApp, IcoMapa, IcoPin } from '../Iconos.jsx';
+import { IcoWhatsApp, IcoMapa, IcoPin, IcoReloj } from '../Iconos.jsx';
 import { Simbolo } from '../mapa/Marca.jsx';
+import { locales } from '../../data/locales.js';
+import { resumenHorario } from '../../lib/horario.js';
+
+const ficha = locales.find((l) => l.id === 'saikoon');
 
 export function Pie({ local }) {
   return (
@@ -17,7 +21,15 @@ export function Pie({ local }) {
             <IcoWhatsApp size={22} /> {local.telefono}
           </a>
           <p className="sk-pie__dir"><IcoPin size={18} /> {local.direccion}</p>
-          <p className="sk-pie__nota">{local.notaPromos}</p>
+          <div className="sk-pie__horario">
+            <IcoReloj size={18} />
+            <dl>
+              {resumenHorario(ficha.horario).map((h) => (
+                <div key={h.dias}><dt>{h.dias}</dt><dd>{h.horas}</dd></div>
+              ))}
+            </dl>
+          </div>
+          <p className="sk-pie__nota">{ficha.notaHorario} {local.notaPromos}</p>
         </div>
         <a className="sk-pie__pch" href="#/">
           <Simbolo size={30} />

@@ -123,13 +123,21 @@ export const promos = [
 ].map((x) => ({ ...x, esPromo: true }));
 
 // ---------- Carta ----------
+// La carta se muestra en tres grupos (pestañas). Cada categoría pertenece a un grupo; las que
+// tienen "sub" se muestran como subsección de la categoría anterior, sin pestaña propia.
+export const grupos = [
+  { id: 'tablas', nombre: 'Tablas', detalle: 'Barcos y torta' },
+  { id: 'rolls', nombre: 'Rolls', detalle: 'Handrolls y burger' },
+  { id: 'picoteo', nombre: 'Picoteo', detalle: 'Salsas y bebidas' },
+];
+
 const tabla = (piezas, precio, composicion) => ({
   id: `tabla-${piezas}`, nombre: `Tabla ${piezas} piezas`, piezas, precio, composicion, opciones: [extrasSushi],
 });
 
 export const categorias = [
   {
-    id: 'tablas', nombre: 'Tablas', icono: 'tabla', diseno: 'tablas', banner: F('tabla-mixta'),
+    id: 'tablas', grupo: 'tablas', nombre: 'Tablas', icono: 'tabla', diseno: 'tablas', banner: F('tabla-mixta'),
     bajada: 'De 14 a 120 piezas. Toca una tabla para ver qué trae.',
     productos: [
       tabla(14, 6000, [p(10, 'Pollo tempura', 'tempura'), p(4, 'Giosas', 'giosa')]),
@@ -144,7 +152,7 @@ export const categorias = [
     ],
   },
   {
-    id: 'tempura', nombre: 'Tablas tempura', icono: 'tempura', diseno: 'tablas', banner: F('tabla-tempura'),
+    id: 'tempura', grupo: 'tablas', sub: true, nombre: 'Tablas tempura', icono: 'tempura', diseno: 'tablas', banner: F('tabla-tempura'),
     bajada: 'Todo frito y crujiente.',
     productos: [
       { id: 'tempura-30', nombre: 'Tabla tempura 30 piezas', piezas: 30, precio: 12500, opciones: [extrasSushi], composicion: [p(10, 'Pollo tempura', 'tempura'), p(10, 'Camarón tempura', 'tempura'), p(10, 'Kanikama tempura', 'tempura')] },
@@ -152,22 +160,28 @@ export const categorias = [
     ],
   },
   {
-    id: 'vegetariana', nombre: 'Tabla vegetariana', icono: 'hoja', diseno: 'tablas', banner: F('rolls'),
+    id: 'vegetariana', grupo: 'tablas', sub: true, nombre: 'Tabla vegetariana', icono: 'hoja', diseno: 'tablas', banner: F('rolls'),
     bajada: 'Sin carne ni mariscos.',
     productos: [
       { id: 'vegetariana-40', nombre: 'Tabla vegetariana 40 piezas', piezas: 40, precio: 19000, opciones: [extrasSushi], composicion: [p(10, 'Champiñón, queso y pimentón en tempura', 'tempura'), p(10, 'Palmito, queso y cebollín envuelto en palta', 'palta'), p(10, 'Palta, queso, pimentón y cebollín envuelto en sésamo', 'sesamo'), p(10, 'Palmito, queso y cebolla morada envuelto en ciboulette', 'ciboulette')] },
     ],
   },
   {
-    id: 'barco', nombre: 'Barco de sushi', icono: 'barco', diseno: 'tablas', banner: F('barco'),
-    bajada: 'Para compartir. Todos incluyen topping de ceviche.',
+    id: 'barco', grupo: 'tablas', nombre: 'Barco de sushi', icono: 'barco', diseno: 'tablas', banner: F('barco'),
+    bajada: 'Para compartir. Todos incluyen topping de ceviche.', descEnBajada: true,
     productos: [30, 50, 80, 100].map((n, i) => ({
       id: `barco-${n}`, nombre: `Barco ${n} piezas`, piezas: n, precio: [20000, 27000, 37000, 43000][i],
       descripcion: 'Incluye topping de ceviche.', opciones: [extrasSushi],
     })),
   },
   {
-    id: 'rolls', nombre: 'Rolls especiales', icono: 'roll', diseno: 'tarjetas',
+    id: 'torta', grupo: 'tablas', sub: true, nombre: 'Torta de sushi', icono: 'torta', diseno: 'tablas',
+    productos: [
+      { id: 'torta-sushi', nombre: 'Torta de sushi', piezas: 70, precio: 26000, img: I('torta-sushi'), caja: '70 piezas', descripcion: '70 piezas armadas en forma de torta.', opciones: [extrasSushi] },
+    ],
+  },
+  {
+    id: 'rolls', grupo: 'rolls', nombre: 'Rolls especiales', icono: 'roll', diseno: 'tarjetas',
     productos: [
       { id: 'acevichado-frio', nombre: 'Acevichado frío', precio: 8500, img: I('acevichado-frio'), descripcion: 'Relleno de queso, cebollín y palta. Incluye topping de ceviche y salsa acevichada.', opciones: [extrasSushi] },
       { id: 'acevichado-caliente', nombre: 'Acevichado caliente', precio: 9000, img: I('acevichado-caliente'), descripcion: 'Relleno de camarón, queso, cebollín y palta, en tempura. Incluye topping de ceviche y salsa acevichada.', opciones: [extrasSushi] },
@@ -176,7 +190,7 @@ export const categorias = [
     ],
   },
   {
-    id: 'handroll', nombre: 'Handrolls', icono: 'handroll', diseno: 'lista', banner: F('handroll'),
+    id: 'handroll', grupo: 'rolls', nombre: 'Handrolls', icono: 'handroll', diseno: 'lista', banner: F('handroll'),
     bajada: 'Agrégale palta, cebolla morada o pimentón rojo por $500.',
     productos: [
       ['pollo', 'Pollo', 3500], ['champinon', 'Champiñón', 3500], ['kanikama', 'Kanikama', 3500], ['palmito', 'Palmito', 3500],
@@ -184,11 +198,11 @@ export const categorias = [
     ].map(([id, nombre, precio]) => ({ id: `handroll-${id}`, nombre: `Handroll ${nombre.toLowerCase()}`, corto: nombre, precio, img: F('handroll'), opciones: [extrasHandroll] })),
   },
   {
-    id: 'especiales', nombre: 'Sushi Burger y más', icono: 'burger', diseno: 'tarjetas',
+    id: 'especiales', grupo: 'rolls', nombre: 'Sushi Burger y más', icono: 'burger', diseno: 'tarjetas', banner: F('sushi-burger-2'),
     productos: [
-      { id: 'sushi-burger', nombre: 'Sushi Burger', precio: 6000, img: F('sushi-burger'), destacado: 'Nuevo', descripcion: 'Hamburguesa de arroz apanada, rellena con tu proteína, palta y queso.', opciones: [{ id: 'proteina', titulo: 'Elige la proteína', tipo: 'uno', requerido: true, valores: proteinasBurger }] },
+      { id: 'sushi-burger', nombre: 'Sushi Burger', precio: 6000, img: F('sushi-burger'), destacado: 'Nuevo', caja: 'Pollo, camarón, salmón, palmito o kanikama', descripcion: 'Hamburguesa de arroz apanada, rellena con tu proteína, palta y queso.', opciones: [{ id: 'proteina', titulo: 'Elige la proteína', tipo: 'uno', requerido: true, valores: proteinasBurger }] },
       {
-        id: 'arma-tu-roll', nombre: 'Arma tu roll', precio: 6000, img: I('arma-tu-roll'), descripcion: '1 proteína + 2 vegetales + 1 envoltura.',
+        id: 'arma-tu-roll', nombre: 'Arma tu roll', precio: 6000, img: I('arma-tu-roll'), caja: '1 proteína + 2 vegetales + 1 envoltura', descripcion: '1 proteína + 2 vegetales + 1 envoltura.',
         // CONFIRMAR: opciones disponibles con el local.
         opciones: [
           { id: 'proteina', titulo: 'Proteína', tipo: 'uno', requerido: true, valores: ['Pollo', 'Camarón', 'Salmón', 'Kanikama', 'Palmito', 'Champiñón'].map((n) => ({ id: n, nombre: n, precio: 0 })) },
@@ -196,9 +210,8 @@ export const categorias = [
           { id: 'envoltura', titulo: 'Envoltura', tipo: 'uno', requerido: true, valores: ['Tempura', 'Sésamo', 'Ciboulette', 'Palta', 'Queso', 'Salmón', 'Nori'].map((n) => ({ id: n, nombre: n, precio: 0 })) },
         ],
       },
-      { id: 'torta-sushi', nombre: 'Torta de sushi', piezas: 70, precio: 26000, img: I('torta-sushi'), descripcion: '70 piezas armadas en forma de torta.', opciones: [extrasSushi] },
       {
-        id: 'gohan', nombre: 'Gohan', precio: 6000, img: I('gohan'), descripcion: 'Bowl de arroz de sushi con tu proteína.',
+        id: 'gohan', nombre: 'Gohan', precio: 6000, img: I('gohan'), caja: 'Pollo, camarón, salmón o vegetariano', descripcion: 'Bowl de arroz de sushi con tu proteína.',
         opciones: [
           { id: 'base', titulo: 'Elige tu gohan', tipo: 'uno', requerido: true, valores: ['Pollo', 'Camarón', 'Salmón', 'Vegetariano'].map((n) => ({ id: n, nombre: n, precio: 0 })) },
           { id: 'extras', titulo: 'Agregados gohan', tipo: 'extras', valores: [['Palta', 1000], ['Salmón', 1000], ['Camarón', 1000], ['Queso', 800], ['Champiñón', 800], ['Pollo', 800]].map(([n, pr]) => ({ id: n, nombre: n, precio: pr })) },
@@ -209,7 +222,7 @@ export const categorias = [
     ],
   },
   {
-    id: 'adicionales', nombre: 'Adicionales', icono: 'frito', diseno: 'tarjetas',
+    id: 'adicionales', grupo: 'picoteo', nombre: 'Adicionales', icono: 'frito', diseno: 'tarjetas', banner: F('papas'),
     productos: [
       { id: 'giosas', nombre: 'Giosas', unidades: '8 un.', precio: 4500, img: I('giosas') },
       { id: 'arrollados', nombre: 'Arrollados', unidades: '6 un.', precio: 4000, img: I('arrollados') },
@@ -223,7 +236,7 @@ export const categorias = [
     ],
   },
   {
-    id: 'agregados', nombre: 'Agregados', icono: 'salsa', diseno: 'lista',
+    id: 'agregados', grupo: 'picoteo', nombre: 'Agregados', icono: 'salsa', diseno: 'lista',
     productos: [
       { id: 'envoltura-extra', nombre: 'Envoltura extra', precio: 0, img: I('envolturas'), descripcion: 'Indica en la nota para qué roll es.', opciones: [{ id: 'envoltura', titulo: 'Envoltura', tipo: 'uno', requerido: true, valores: [['Palta', 1000], ['Queso', 1000], ['Salmón', 1000], ['Tempura', 800], ['Sésamo', 800], ['Ciboulette', 800]].map(([n, pr]) => ({ id: n, nombre: n, precio: pr })) }] },
       { id: 'wasabi', nombre: 'Wasabi', precio: 500, img: F('wasabi-jengibre') },
@@ -232,7 +245,7 @@ export const categorias = [
     ],
   },
   {
-    id: 'bebestibles', nombre: 'Bebestibles', icono: 'vaso', diseno: 'lista',
+    id: 'bebestibles', grupo: 'picoteo', nombre: 'Bebestibles', icono: 'vaso', diseno: 'lista', banner: F('bebida'),
     bajada: 'El precio de los bebestibles lo confirma el local por WhatsApp.', // CONFIRMAR precios
     productos: [
       { id: 'bebida', nombre: 'Bebida', precio: null, img: F('bebida'), notaSugerida: 'Sabor (ej: Coca-Cola Zero)', opciones: [{ id: 'formato', titulo: 'Formato', tipo: 'uno', requerido: true, valores: [{ id: '350', nombre: '350 ml', precio: 0 }, { id: '1.5', nombre: '1,5 litros', precio: 0 }] }] },

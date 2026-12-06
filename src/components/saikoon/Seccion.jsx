@@ -3,10 +3,15 @@ import { useCarrito } from '../../store/carrito.jsx';
 import { precio } from '../../lib/formato.js';
 import { precioDesde } from '../../lib/precio.js';
 import { IcoMas } from '../Iconos.jsx';
-import { BarraComposicion } from './Composicion.jsx';
 
 /** ¿Hay que elegir algo antes de agregar? Si no, el botón + agrega directo. */
 export const requiereHoja = (p) => (p.opciones ?? []).some((o) => (o.tipo === 'uno' && o.requerido) || o.tipo === 'varios' || o.tipo === 'reparto');
+
+/** Solo las fotos reales del local van como foto de sección (no las ilustraciones provisorias). */
+const esFoto = (src) => !!src?.startsWith('img/saikoon/');
+
+/** Lo que trae una tabla, en una línea: "10 pollo tempura, 4 giosas". */
+export const resumenPiezas = (composicion) => composicion.map((c) => `${c.n} ${c.texto.toLowerCase()}`).join(', ');
 
 function useAgregarRapido(onAbrir) {
   const { agregar } = useCarrito();
@@ -17,129 +22,121 @@ function useAgregarRapido(onAbrir) {
   };
 }
 
-export function Seccion({ categoria, onAbrir }) {
-  const { productos } = categoria;
+/** Unidades de este producto que ya están en el pedido. */
+function useCuenta(id) {
+  const { items } = useCarrito();
+  return items.reduce((a, it) => a + (it.productoId === id ? it.cantidad : 0), 0);
+}
+
+/** Una categoría de la carta, con sus subsecciones (Tablas trae Tempura y Vegetariana). */
+export function Seccion({ categoria, subs = [], onAbrir }) {
+  const foto = esFoto(categoria.banner) ? categoria.banner : null;
   return (
-    <section id={`cat-${categoria.id}`} className="sk-seccion" aria-labelledby={`t-${categoria.id}`}>
-      <div className="sk-seccion__cab">
+    <section id={`cat-${categoria.id}`} className="sk-sec" aria-labelledby={`t-${categoria.id}`}>
+      <div className="sk-sec__lado">
         <h2 id={`t-${categoria.id}`} className="sk-rotulo">{categoria.nombre}</h2>
-        {categoria.bajada && <p className="sk-seccion__bajada">{categoria.bajada}</p>}
+        {categoria.bajada && <p className="sk-sec__bajada">{categoria.bajada}</p>}
+        {foto && <img className="sk-sec__foto" src={foto} alt={`${categoria.nombre} de Saikoon Sushi`} loading="lazy" width="1200" height="560" />}
       </div>
-
-      {categoria.banner && categoria.diseno !== 'lista' && (
-        <div className="sk-banner">
-          <img src={categoria.banner} alt={`${categoria.nombre} de Saikoon Sushi`} loading="lazy" width="1200" height="520" />
-          <span className="sk-banner__cuenta">{productos.length} {productos.length === 1 ? 'opción' : 'opciones'}</span>
-        </div>
-      )}
-
-      {categoria.diseno === 'tablas' && (
-        <div className="sk-grid-tablas">
-          {productos.map((p) => <TarjetaTabla key={p.id} producto={p} onAbrir={onAbrir} />)}
-        </div>
-      )}
-      {categoria.diseno === 'tarjetas' && (
-        <div className="sk-grid-tarjetas">
-          {productos.map((p) => <TarjetaProducto key={p.id} producto={p} onAbrir={onAbrir} />)}
-        </div>
-      )}
-      {categoria.diseno === 'lista' && (
-        <div className="sk-lista-wrap">
-          {categoria.banner && (
-            <div className="sk-lista-foto">
-              <img src={categoria.banner} alt={`${categoria.nombre} de Saikoon Sushi`} loading="lazy" width="800" height="875" />
-            </div>
-          )}
-          <ul className={`sk-lista ${categoria.banner ? '' : 'sk-lista--ancha'}`}>
-            {productos.map((p) => <FilaProducto key={p.id} producto={p} onAbrir={onAbrir} miniatura={!categoria.banner} />)}
-          </ul>
-        </div>
-      )}
+      <div className="sk-sec__carta">
+        <Productos categoria={categoria} onAbrir={onAbrir} />
+        {subs.map((s) => (
+          <div key={s.id} id={`cat-${s.id}`} className="sk-sub" role="group" aria-labelledby={`t-${s.id}`}>
+            <h3 id={`t-${s.id}`} className="sk-sub__titulo">{s.nombre}</h3>
+            {s.bajada && <p className="sk-sec__bajada">{s.bajada}</p>}
+            <Productos categoria={s} onAbrir={onAbrir} />
+          </div>
+        ))}
+      </div>
     </section>
   );
 }
 
-const hover = { whileHover: { y: -4 }, whileTap: { scale: 0.985 }, transition: { type: 'spring', stiffness: 400, damping: 28 } };
-
-function BotonMas({ producto, onClick }) {
+function Productos({ categoria, onAbrir }) {
+  const cajas = categoria.productos.filter((p) => p.caja);
+  const filas = categoria.productos.filter((p) => !p.caja);
   return (
-    <motion.button type="button" className="sk-mas" onClick={onClick} whileTap={{ scale: 0.85 }} aria-label={`Agregar ${producto.nombre}`}>
-      <IcoMas size={20} />
-    </motion.button>
+    <>
+      {cajas.length > 0 && (
+        <ul className="sk-cajas">
+          {cajas.map((p) => <Caja key={p.id} producto={p} onAbrir={onAbrir} />)}
+        </ul>
+      )}
+      {filas.length > 0 && (
+        <ul className="sk-items">
+          {filas.map((p) => <Item key={p.id} producto={p} categoria={categoria} onAbrir={onAbrir} />)}
+        </ul>
+      )}
+    </>
   );
 }
 
-function Precio({ producto }) {
+/** Precio con la etiqueta roja de la carta impresa: "8x $4.500", "desde $800" o "a confirmar". */
+export function Etiqueta({ producto }) {
   const { valor, desde } = precioDesde(producto);
+  if (valor == null) return <span className="sk-tag sk-tag--confirmar">A confirmar</span>;
+  const unidades = producto.unidades ? parseInt(producto.unidades, 10) : null;
   return (
-    <span className={`sk-precio ${valor == null ? 'sk-precio--consultar' : ''}`}>
-      {desde && <small>desde </small>}{precio(valor)}
+    <span className="sk-tag">
+      {desde && <small>desde</small>}
+      {!desde && unidades > 0 && <small>{unidades}x</small>}
+      {precio(valor)}
     </span>
   );
 }
 
-function TarjetaTabla({ producto, onAbrir }) {
-  const rapido = useAgregarRapido(onAbrir);
-  const tipos = producto.composicion ? new Set(producto.composicion.map((c) => c.texto)).size : 0;
+function BotonMas({ producto, cuenta, onClick }) {
   return (
-    <motion.article className="sk-tabla" {...hover} onClick={() => onAbrir(producto)}>
-      <button type="button" className="sk-tabla__abrir" onClick={(e) => { e.stopPropagation(); onAbrir(producto); }} aria-label={`Ver qué trae ${producto.nombre}`} />
-      <div className="sk-tabla__num">
-        <strong>{producto.piezas}</strong>
-        <span>piezas</span>
-      </div>
-      {producto.composicion ? (
-        <>
-          <BarraComposicion composicion={producto.composicion} />
-          <p className="sk-tabla__tipos">{tipos} {tipos === 1 ? 'variedad' : 'variedades'} · ver detalle</p>
-        </>
-      ) : (
-        <p className="sk-tabla__tipos sk-tabla__tipos--ceviche">{producto.descripcion}</p>
-      )}
-      <div className="sk-tabla__pie">
-        <Precio producto={producto} />
-        <BotonMas producto={producto} onClick={(e) => rapido(producto, e)} />
-      </div>
-    </motion.article>
+    <motion.button
+      type="button"
+      className={`sk-mas ${cuenta ? 'sk-mas--en' : ''}`}
+      onClick={onClick}
+      whileTap={{ scale: 0.88 }}
+      aria-label={cuenta ? `Agregar otro: ${producto.nombre} (llevas ${cuenta})` : `Agregar ${producto.nombre}`}
+    >
+      <IcoMas size={20} />
+      {cuenta > 0 && <span className="sk-mas__n" aria-hidden="true">{cuenta}</span>}
+    </motion.button>
   );
 }
 
-function TarjetaProducto({ producto, onAbrir }) {
+/** Fila de la carta: nombre, línea guía, precio y botón para agregar. Tocar el nombre abre el detalle. */
+function Item({ producto: p, categoria, onAbrir }) {
   const rapido = useAgregarRapido(onAbrir);
+  const cuenta = useCuenta(p.id);
+  const nombre = categoria.diseno === 'tablas' && p.piezas ? `${p.piezas} piezas` : (p.corto ?? p.nombre);
+  const detalle = p.composicion ? resumenPiezas(p.composicion) : (categoria.descEnBajada ? null : p.descripcion);
   return (
-    <motion.article className="sk-tarjeta" {...hover} onClick={() => onAbrir(producto)}>
-      <div className="sk-tarjeta__foto">
-        <img src={producto.img} alt={producto.nombre} loading="lazy" width="600" height="450" />
-        {producto.destacado && <span className="sk-tarjeta__tag">{producto.destacado}</span>}
+    <li className="sk-item">
+      <div className="sk-item__titulo">
+        <button type="button" className="sk-item__nombre" onClick={() => onAbrir(p)} aria-label={nombre === p.nombre ? undefined : p.nombre}>
+          {nombre}
+        </button>
+        {p.destacado && <span className="sk-item__marca">{p.destacado}</span>}
       </div>
-      <div className="sk-tarjeta__cuerpo">
-        <h3 className="sk-tarjeta__nombre">
-          <button type="button" onClick={(e) => { e.stopPropagation(); onAbrir(producto); }}>{producto.nombre}</button>
-        </h3>
-        {(producto.unidades || producto.piezas) && <span className="sk-chip-unidades">{producto.unidades ?? `${producto.piezas} piezas`}</span>}
-        {producto.descripcion && <p className="sk-tarjeta__desc">{producto.descripcion}</p>}
-        <div className="sk-tarjeta__pie">
-          <Precio producto={producto} />
-          <BotonMas producto={producto} onClick={(e) => rapido(producto, e)} />
-        </div>
-      </div>
-    </motion.article>
+      {detalle && <p className={`sk-item__det ${p.composicion ? 'sk-item__det--piezas' : ''}`}>{detalle}</p>}
+      <span className="sk-item__guia" aria-hidden="true" />
+      <Etiqueta producto={p} />
+      <BotonMas producto={p} cuenta={cuenta} onClick={(e) => rapido(p, e)} />
+    </li>
   );
 }
 
-function FilaProducto({ producto, onAbrir, miniatura }) {
-  const rapido = useAgregarRapido(onAbrir);
+/** Recuadro de la carta impresa (Sushi Burger, Arma tu roll, Gohan, Torta): precio en una pestaña vertical. */
+function Caja({ producto: p, onAbrir }) {
+  const cuenta = useCuenta(p.id);
+  const { valor, desde } = precioDesde(p);
   return (
     <li>
-      <motion.div className="sk-fila" whileTap={{ scale: 0.99 }} onClick={() => onAbrir(producto)}>
-        {miniatura && <img className="sk-fila__img" src={producto.img} alt="" loading="lazy" width="64" height="64" />}
-        <div className="sk-fila__txt">
-          <button type="button" className="sk-fila__nombre" onClick={(e) => { e.stopPropagation(); onAbrir(producto); }}>{producto.corto ?? producto.nombre}</button>
-          {producto.descripcion && <span className="sk-fila__desc">{producto.descripcion}</span>}
-        </div>
-        <Precio producto={producto} />
-        <BotonMas producto={producto} onClick={(e) => rapido(producto, e)} />
-      </motion.div>
+      <motion.button type="button" className={`sk-caja ${p.destacado ? 'sk-caja--roja' : ''}`} onClick={() => onAbrir(p)} whileTap={{ scale: 0.985 }}>
+        <span className="sk-caja__txt">
+          {p.destacado && <span className="sk-caja__marca">{p.destacado}</span>}
+          <span className="sk-caja__nombre">{p.nombre}</span>
+          <span className="sk-caja__linea">{p.caja}</span>
+        </span>
+        <span className="sk-caja__precio">{desde ? 'desde ' : ''}{precio(valor)}</span>
+        {cuenta > 0 && <span className="sk-caja__n">{cuenta} en tu pedido</span>}
+      </motion.button>
     </li>
   );
 }

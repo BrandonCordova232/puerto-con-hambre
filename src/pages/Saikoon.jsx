@@ -1,13 +1,13 @@
 import { useEffect, useState } from 'react';
+import { MotionConfig } from 'motion/react';
 import '@fontsource-variable/montserrat';
 import '@fontsource/bebas-neue';
-import { categorias, local } from '../data/saikoon.js';
+import { local } from '../data/saikoon.js';
 import { diaChile } from '../lib/dias.js';
 import { Cabecera } from '../components/saikoon/Cabecera.jsx';
-import { Hero } from '../components/saikoon/Hero.jsx';
+import { Portada } from '../components/saikoon/Portada.jsx';
 import { PromoDia } from '../components/saikoon/PromoDia.jsx';
-import { NavCategorias } from '../components/saikoon/NavCategorias.jsx';
-import { Seccion } from '../components/saikoon/Seccion.jsx';
+import { Carta } from '../components/saikoon/Carta.jsx';
 import { HojaProducto } from '../components/saikoon/HojaProducto.jsx';
 import { Carrito } from '../components/saikoon/Carrito.jsx';
 import { BarraCarrito } from '../components/saikoon/BarraCarrito.jsx';
@@ -39,24 +39,19 @@ export default function Saikoon() {
   }, [producto, carritoAbierto]);
 
   return (
-    <div className="sk">
-      <a className="sk-saltar" href="#carta" onClick={(e) => { e.preventDefault(); document.getElementById('carta')?.scrollIntoView(); }}>Ir a la carta</a>
-      <Cabecera onCarrito={() => setCarritoAbierto(true)} />
-      <Hero dia={dia} />
-      <PromoDia dia={dia} onAbrir={setProducto} />
-      <div id="carta" className="sk-carta">
-        <NavCategorias categorias={categorias} />
-        <main className="sk-contenedor">
-          {categorias.map((c) => (
-            <Seccion key={c.id} categoria={c} onAbrir={setProducto} />
-          ))}
-        </main>
+    <MotionConfig reducedMotion="user">
+      <div className="sk">
+        <a className="sk-saltar" href="#carta" onClick={(e) => { e.preventDefault(); document.getElementById('carta')?.scrollIntoView(); }}>Ir a la carta</a>
+        <Cabecera onCarrito={() => setCarritoAbierto(true)} />
+        <Portada />
+        <PromoDia dia={dia} onAbrir={setProducto} />
+        <Carta onAbrir={setProducto} />
+        <Pie local={local} />
+        <BarraCarrito oculta={!!producto || carritoAbierto} onAbrir={() => setCarritoAbierto(true)} />
+        <HojaProducto producto={producto} dia={dia} onCerrar={() => setProducto(null)} />
+        <Carrito abierto={carritoAbierto} dia={dia} onCerrar={() => setCarritoAbierto(false)} />
+        <Vuelo />
       </div>
-      <Pie local={local} />
-      <BarraCarrito oculta={!!producto || carritoAbierto} onAbrir={() => setCarritoAbierto(true)} />
-      <HojaProducto producto={producto} dia={dia} onCerrar={() => setProducto(null)} />
-      <Carrito abierto={carritoAbierto} dia={dia} onCerrar={() => setCarritoAbierto(false)} />
-      <Vuelo />
-    </div>
+    </MotionConfig>
   );
 }
