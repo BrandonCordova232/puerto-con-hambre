@@ -4,7 +4,6 @@
 // Supuestos que hay que confirmar con Saikoon (marcados con "CONFIRMAR"):
 // - Precios de bebestibles (la carta no los trae): se envían como "a confirmar".
 // - Opciones de "Arma tu roll" (proteínas, vegetales y envolturas disponibles).
-// - Costo de despacho.
 
 const F = (n) => `img/saikoon/${n}.webp`; // foto real del local
 const I = (n) => `img/ilus/${n}.svg`; // ilustración provisoria (reemplazable por foto)
@@ -23,6 +22,9 @@ export const local = {
     delivery: ['Transferencia'],
     retiro: ['Transferencia', 'Efectivo', 'Tarjeta'],
   },
+  // Despacho: no hay tarifa fija; el costo depende de la dirección y el local lo confirma al
+  // responder por WhatsApp (confirmado con el local el 6 de diciembre de 2026).
+  despacho: 'El costo de despacho depende de tu dirección: Saikoon te lo confirma al responder.',
   notaPromos: 'Promociones no modificables. No válidas días feriados.',
 };
 

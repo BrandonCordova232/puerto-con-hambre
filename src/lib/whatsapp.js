@@ -22,7 +22,7 @@ export function mensajePedido({ local, items, datos, dia }) {
   const porConfirmar = items.some((it) => it.precioUnitario == null);
   L.push(`*Total productos: ${precio(total)}*`);
   if (porConfirmar) L.push('_Bebestibles: precio a confirmar por el local._');
-  if (datos.entrega === 'delivery') L.push('_Costo de despacho: a confirmar por el local._');
+  if (datos.entrega === 'delivery') L.push('_Costo de despacho: según la dirección, por confirmar._');
   L.push('');
   L.push('*DATOS*');
   L.push(`👤 ${datos.nombre}`);

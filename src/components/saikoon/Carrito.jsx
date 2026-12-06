@@ -174,7 +174,7 @@ function Panel({ dia, onCerrar, escritorio }) {
                       <Campo etiqueta="Depto o referencia (opcional)">
                         <input value={datos.referencia} onChange={(e) => set('referencia')(e.target.value)} placeholder="Ej: depto 32, portón negro" />
                       </Campo>
-                      <p className="sk-form__nota">El costo de despacho lo confirma Saikoon al responder.</p>
+                      <p className="sk-form__nota">{local.despacho}</p>
                     </motion.div>
                   )}
                   {datos.entrega === 'retiro' && (
@@ -255,10 +255,10 @@ function Panel({ dia, onCerrar, escritorio }) {
               <span>Total productos</span>
               <strong><NumeroAnimado valor={total} /></strong>
             </div>
-            {(porConfirmar || datos.entrega === 'delivery') && (
+            {(porConfirmar || (paso === 'datos' && datos.entrega === 'delivery')) && (
               <p className="sk-total__nota">
                 {porConfirmar && 'Bebestibles a confirmar. '}
-                {paso === 'datos' && datos.entrega === 'delivery' && 'Despacho a confirmar por el local.'}
+                {paso === 'datos' && datos.entrega === 'delivery' && 'Más el despacho, según tu dirección.'}
               </p>
             )}
             {paso === 'pedido' ? (

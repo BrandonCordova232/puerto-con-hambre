@@ -32,7 +32,8 @@ Puerto con Hambre muestra en un mapa 3D de San Antonio los locales de comida aso
 - Página de pedidos de Saikoon (`#/saikoon`) con carrito y mensaje de WhatsApp al +56 9 9064 7526.
 - Aplicación web estática (Vite + React), pensada primero para el celular.
 - **Medios de pago de Saikoon** (confirmados el 6 de diciembre de 2026): el delivery se paga solo por transferencia (el local envía los datos por WhatsApp); al retirar en el local se acepta transferencia, efectivo o tarjeta. Efectivo y tarjeta son solo en el local.
-- **Pendiente de confirmar con Saikoon:** precios de las bebidas, costo del delivery y opciones de "Arma tu roll" (marcados CONFIRMAR en `src/data/saikoon.js`).
+- **Despacho de Saikoon** (confirmado el 6 de diciembre de 2026): no tiene tarifa fija; el costo depende de la dirección y el local lo confirma al responder por WhatsApp.
+- **Pendiente de confirmar con Saikoon:** precios de las bebidas y opciones de "Arma tu roll" (marcados CONFIRMAR en `src/data/saikoon.js`).
 - **No decidido:** el monto de la mensualidad y el proceso para que un local se sume.
 
 ## Brand Commitments
