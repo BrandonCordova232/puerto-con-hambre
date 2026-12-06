@@ -1,0 +1,329 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-06T16:38:20.172Z",
+  "title": "Design System: Puerto con Hambre",
+  "extensions": {
+    "colorMeta": {
+      "senal-azul": {
+        "role": "primary",
+        "displayName": "Azul Señal",
+        "canonical": "#1e46b4"
+      },
+      "senal-azul-hondo": {
+        "role": "primary",
+        "displayName": "Azul Señal Hondo",
+        "canonical": "#183a96"
+      },
+      "senal-rojo": {
+        "role": "secondary",
+        "displayName": "Rojo Señal",
+        "canonical": "#d2281e"
+      },
+      "senal-rojo-hondo": {
+        "role": "secondary",
+        "displayName": "Rojo Señal Hondo",
+        "canonical": "#b52119"
+      },
+      "boya-verde": {
+        "role": "tertiary",
+        "displayName": "Verde Boya",
+        "canonical": "#167a42"
+      },
+      "senal-amarillo": {
+        "role": "tertiary",
+        "displayName": "Amarillo Señal",
+        "canonical": "#f2c230"
+      },
+      "ambar-texto": {
+        "role": "tertiary",
+        "displayName": "Ámbar Texto",
+        "canonical": "#8a5a00"
+      },
+      "tinta": {
+        "role": "neutral",
+        "displayName": "Tinta",
+        "canonical": "#13203b"
+      },
+      "tinta-media": {
+        "role": "neutral",
+        "displayName": "Tinta Media",
+        "canonical": "#4a5872"
+      },
+      "tinta-suave": {
+        "role": "neutral",
+        "displayName": "Tinta Suave",
+        "canonical": "#5d6a82"
+      },
+      "superficie": {
+        "role": "neutral",
+        "displayName": "Superficie",
+        "canonical": "#fbfcfe"
+      },
+      "superficie-baja": {
+        "role": "neutral",
+        "displayName": "Superficie Baja",
+        "canonical": "#f1f4f9"
+      },
+      "superficie-hundida": {
+        "role": "neutral",
+        "displayName": "Superficie Hundida",
+        "canonical": "#e5eaf2"
+      },
+      "linea": {
+        "role": "neutral",
+        "displayName": "Línea",
+        "canonical": "#dce2ec"
+      },
+      "blanco": {
+        "role": "neutral",
+        "displayName": "Blanco",
+        "canonical": "#ffffff"
+      },
+      "noche-superficie": {
+        "role": "neutral",
+        "displayName": "Superficie de noche",
+        "canonical": "#101a2e"
+      },
+      "noche-superficie-baja": {
+        "role": "neutral",
+        "displayName": "Superficie Baja de noche",
+        "canonical": "#17233b"
+      },
+      "noche-superficie-hundida": {
+        "role": "neutral",
+        "displayName": "Superficie Hundida de noche",
+        "canonical": "#1f2d48"
+      },
+      "noche-linea": {
+        "role": "neutral",
+        "displayName": "Línea de noche",
+        "canonical": "#27354f"
+      },
+      "noche-tinta": {
+        "role": "neutral",
+        "displayName": "Tinta de noche",
+        "canonical": "#eef2f8"
+      },
+      "noche-tinta-media": {
+        "role": "neutral",
+        "displayName": "Tinta Media de noche",
+        "canonical": "#a7b3c8"
+      },
+      "noche-tinta-suave": {
+        "role": "neutral",
+        "displayName": "Tinta Suave de noche",
+        "canonical": "#8e9ab0"
+      },
+      "noche-azul-texto": {
+        "role": "primary",
+        "displayName": "Azul Señal (texto de noche)",
+        "canonical": "#7fa2ff"
+      },
+      "noche-azul-relleno": {
+        "role": "primary",
+        "displayName": "Azul Señal (relleno de noche)",
+        "canonical": "#2b55c9"
+      },
+      "noche-rojo-texto": {
+        "role": "secondary",
+        "displayName": "Rojo Señal (texto de noche)",
+        "canonical": "#ff6b5b"
+      },
+      "noche-verde": {
+        "role": "tertiary",
+        "displayName": "Verde Boya de noche",
+        "canonical": "#4fd08a"
+      }
+    },
+    "typographyMeta": {
+      "wordmark": {
+        "displayName": "Logotipo",
+        "purpose": "Solo el nombre Puerto con Hambre, en mayúsculas."
+      },
+      "price-pin": {
+        "displayName": "Precio en pin",
+        "purpose": "Precio de la promo en la bandera roja del pin."
+      },
+      "display": {
+        "displayName": "Título del panel",
+        "purpose": "Solo \"Dónde pedir hoy\"."
+      },
+      "headline": {
+        "displayName": "Nombre del local",
+        "purpose": "Nombre en la ficha y en la fila de la hoja."
+      },
+      "body": {
+        "displayName": "Cuerpo",
+        "purpose": "Resumen, datos y textos de la interfaz."
+      },
+      "label": {
+        "displayName": "Etiqueta",
+        "purpose": "Filtros, botones chicos y nombres en los pines."
+      },
+      "caption": {
+        "displayName": "Leyenda",
+        "purpose": "Lugares del mapa, controles y estado en los pines."
+      }
+    },
+    "shadows": [
+      {
+        "name": "sombra-1",
+        "value": "0 1px 2px rgb(19 32 59 / .08), 0 2px 8px rgb(19 32 59 / .10)",
+        "purpose": "Controles del mapa, filtros y etiquetas de pines (tema claro)."
+      },
+      {
+        "name": "sombra-2",
+        "value": "0 2px 6px rgb(19 32 59 / .10), 0 14px 36px rgb(19 32 59 / .20)",
+        "purpose": "Hoja inferior, pin seleccionado y avisos (tema claro)."
+      },
+      {
+        "name": "sombra-1-noche",
+        "value": "0 1px 2px rgb(0 0 0 / .30), 0 2px 8px rgb(0 0 0 / .32)",
+        "purpose": "Sombra 1 en tema oscuro."
+      },
+      {
+        "name": "sombra-2-noche",
+        "value": "0 2px 6px rgb(0 0 0 / .30), 0 14px 36px rgb(0 0 0 / .45)",
+        "purpose": "Sombra 2 en tema oscuro."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease-out",
+        "value": "cubic-bezier(0.23, 1, 0.32, 1)",
+        "purpose": "Entradas, presión, selección del pin y avisos."
+      },
+      {
+        "name": "ease-in-out",
+        "value": "cubic-bezier(0.77, 0, 0.175, 1)",
+        "purpose": "Barra indeterminada de la pantalla de carga."
+      },
+      {
+        "name": "presion",
+        "value": "120ms",
+        "purpose": "scale(.97) al presionar botones, filtros y acciones."
+      },
+      {
+        "name": "seleccion-pin",
+        "value": "200ms",
+        "purpose": "Escala 1,06 e inversión de colores del pin seleccionado."
+      },
+      {
+        "name": "aviso",
+        "value": "200ms entrada / 150ms salida",
+        "purpose": "Avisos cortos arriba del mapa."
+      },
+      {
+        "name": "hoja",
+        "value": "spring damping 32, stiffness 300",
+        "purpose": "Hoja inferior del teléfono al abrir, cerrar o soltar el arrastre."
+      },
+      {
+        "name": "entrada-pines",
+        "value": "420ms, 70ms entre pines, 500ms de espera",
+        "purpose": "Entrada escalonada de los pines al cargar el mapa; se omite con movimiento reducido."
+      },
+      {
+        "name": "vuelo-entrada",
+        "value": "3200ms",
+        "purpose": "Vuelo de cámara de la ciudad a Llolleo; con movimiento reducido la cámara salta."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "angosto",
+        "value": "359px"
+      },
+      {
+        "name": "telefono",
+        "value": "899px"
+      },
+      {
+        "name": "escritorio",
+        "value": "900px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Botón principal",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "La acción principal de cada local: ver la carta y pedir.",
+      "html": "<button class=\"ds-btn-primario\">Ver carta y pedir</button>",
+      "css": ".ds-btn-primario { display: inline-flex; align-items: center; justify-content: center; min-height: 52px; padding: 0 20px; border: 0; border-radius: 10px; background: #1e46b4; color: #fff; font: 700 17px/1 'Atkinson Hyperlegible Next Variable', system-ui, sans-serif; cursor: pointer; transition: background-color 150ms, transform 120ms cubic-bezier(0.23, 1, 0.32, 1); } .ds-btn-primario:hover { background: #183a96; } .ds-btn-primario:active { transform: scale(.97); } .ds-btn-primario:focus-visible { outline: 3px solid #1e46b4; outline-offset: 2px; }"
+    },
+    {
+      "name": "Bloque de promo del día",
+      "kind": "custom",
+      "refersTo": "promo-block",
+      "description": "La promo de hoy del local, con el precio en esténcil; lleva a la promo en la carta.",
+      "html": "<button class=\"ds-promo\"><span class=\"ds-promo__txt\"><small>Promo del domingo</small><strong>80 piezas mixtas</strong></span><span class=\"ds-promo__precio\">$21.000</span></button>",
+      "css": ".ds-promo { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px; width: 100%; padding: 14px 18px 14px 16px; border: 0; border-radius: 14px; background: #d2281e; color: #fff; text-align: left; cursor: pointer; transition: background-color 150ms, transform 120ms cubic-bezier(0.23, 1, 0.32, 1); } .ds-promo:hover { background: #b52119; } .ds-promo:active { transform: scale(.98); } .ds-promo:focus-visible { outline: 3px solid #1e46b4; outline-offset: 2px; } .ds-promo__txt { display: grid; gap: 2px; font-family: 'Atkinson Hyperlegible Next Variable', system-ui, sans-serif; } .ds-promo__txt small { font-size: 13px; font-weight: 600; } .ds-promo__txt strong { font-size: 18px; font-weight: 700; line-height: 1.2; } .ds-promo__precio { font: 800 30px/1 'Big Shoulders Stencil Variable', sans-serif; font-variant-numeric: tabular-nums; }"
+    },
+    {
+      "name": "Filtro",
+      "kind": "chip",
+      "refersTo": "chip-filter",
+      "description": "Filtros de la barra superior; el activo se rellena de azul y \"Promos de hoy\" de rojo.",
+      "html": "<div class=\"ds-filtros\"><button class=\"ds-filtro\" aria-pressed=\"true\">Todos</button><button class=\"ds-filtro ds-filtro--promo\" aria-pressed=\"false\"><svg width=\"18\" height=\"18\" viewBox=\"0 0 256 256\" fill=\"currentColor\" aria-hidden=\"true\"><path d=\"M232,56V176a8,8,0,0,1-2.76,6c-15.28,13.23-29.89,18-43.82,18-18.91,0-36.57-8.74-53-16.85C105.87,170,82.79,158.61,56,179.77V224a8,8,0,0,1-16,0V56a8,8,0,0,1,2.77-6h0c36-31.18,68.31-15.21,96.79-1.12C167,62.46,190.79,74.2,218.76,50A8,8,0,0,1,232,56Z\"/></svg>Promos de hoy</button><button class=\"ds-filtro\" aria-pressed=\"false\">Sushi</button></div>",
+      "css": ".ds-filtros { display: flex; gap: 8px; } .ds-filtro { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 14px; border: 1px solid #dce2ec; border-radius: 10px; background: #fbfcfe; color: #13203b; font: 600 14px/1 'Atkinson Hyperlegible Next Variable', system-ui, sans-serif; cursor: pointer; transition: background-color 150ms, border-color 150ms, transform 120ms cubic-bezier(0.23, 1, 0.32, 1); } .ds-filtro--promo svg { color: #d2281e; } .ds-filtro:hover:not([aria-pressed='true']) { background: #f1f4f9; border-color: #5d6a82; } .ds-filtro:active { transform: scale(.97); } .ds-filtro:focus-visible { outline: 3px solid #1e46b4; outline-offset: 2px; } .ds-filtro[aria-pressed='true'] { background: #1e46b4; border-color: #1e46b4; color: #fff; } .ds-filtro--promo[aria-pressed='true'] { background: #d2281e; border-color: #d2281e; } .ds-filtro[aria-pressed='true'] svg { color: currentColor; }"
+    },
+    {
+      "name": "Pin de local",
+      "kind": "custom",
+      "refersTo": "pin-tag",
+      "description": "Etiqueta del local en el mapa, con estado en texto y el precio de la promo como bandera de cola de golondrina.",
+      "html": "<button class=\"ds-pin\"><span class=\"ds-pin__fila\"><span class=\"ds-pin__tag\"><span class=\"ds-pin__logo\"></span><span class=\"ds-pin__txt\"><strong>Saikoon Sushi</strong><small><i></i>Abierto</small></span></span><span class=\"ds-pin__precio\">$21.000</span></span><span class=\"ds-pin__aguja\"></span><span class=\"ds-pin__base\"></span></button>",
+      "css": ".ds-pin { display: inline-flex; flex-direction: column; align-items: center; padding: 0; border: 0; background: none; cursor: pointer; font-family: 'Atkinson Hyperlegible Next Variable', system-ui, sans-serif; transform-origin: 50% 100%; transition: transform 200ms cubic-bezier(0.23, 1, 0.32, 1); } .ds-pin:hover { transform: translateY(-2px); } .ds-pin:focus-visible { outline: none; } .ds-pin:focus-visible .ds-pin__tag { box-shadow: 0 0 0 2px #fbfcfe, 0 0 0 5px #1e46b4; } .ds-pin__fila { display: flex; align-items: center; } .ds-pin__tag { position: relative; z-index: 1; display: flex; align-items: center; gap: 8px; padding: 5px 12px 5px 5px; background: #fbfcfe; border: 1px solid #dce2ec; border-radius: 8px; box-shadow: 0 1px 2px rgb(19 32 59 / .08), 0 2px 8px rgb(19 32 59 / .10); } .ds-pin__logo { width: 34px; height: 34px; border-radius: 6px; background: #13203b; } .ds-pin__txt { display: grid; text-align: left; line-height: 1.2; } .ds-pin__txt strong { font-size: 14px; font-weight: 700; color: #13203b; } .ds-pin__txt small { display: flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 600; color: #4a5872; } .ds-pin__txt i { width: 7px; height: 7px; border-radius: 50%; background: #167a42; } .ds-pin__precio { display: flex; align-items: center; height: 34px; margin-left: -6px; padding: 1px 20px 0 13px; background: #d2281e; color: #fff; font: 800 21px/1 'Big Shoulders Stencil Variable', sans-serif; clip-path: polygon(0 0, 100% 0, calc(100% - 9px) 50%, 100% 100%, 0 100%); } .ds-pin__aguja { width: 2px; height: 14px; background: #13203b; } .ds-pin__base { width: 10px; height: 10px; margin-top: -1px; border-radius: 50%; background: #d2281e; box-shadow: 0 0 0 2px #eef2f6; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "Señales: la carta náutica que sigue al sol",
+    "overview": "Una carta náutica de San Antonio que cambia con la hora. La interfaz está anclada al borde y el mapa ocupa el resto; es una superficie para operar, así que la marca vive en detalles precisos. Las formas vienen del puerto real: las banderas P, C y H del Código Internacional de Señales, el esténcil de los contenedores y las boyas laterales. El tema lo decide la altura real del sol en San Antonio.",
+    "keyCharacteristics": [
+      "Superficies neutras teñidas hacia el azul; el color fuerte solo en acciones y estados.",
+      "Condensada para nombres y precios; alta legibilidad para todo lo demás.",
+      "Estados siempre con texto, nunca solo con color.",
+      "Interfaz sólida y anclada al borde: sin vidrio sobre el mapa."
+    ],
+    "rules": [
+      {
+        "name": "La regla de las señales",
+        "body": "Azul, rojo, verde y amarillo nunca son decoración: cada uno significa algo (actuar, hoy, abierto, cierra pronto).",
+        "section": "colors"
+      },
+      {
+        "name": "La regla del rojo de hoy",
+        "body": "El rojo es exclusivo de lo que vale hoy: la promo del día y el local en el mapa. No se usa para errores ni alertas genéricas.",
+        "section": "colors"
+      },
+      {
+        "name": "La regla de la escala fija",
+        "body": "Solo 12, 13, 14, 15, 16, 18, 22, 30 y 36 px. Mayúsculas solo en el logotipo. Horarios y precios con números tabulares.",
+        "section": "typography"
+      },
+      {
+        "name": "La regla sin vidrio",
+        "body": "Nada flota con desenfoque ni transparencia sobre el mapa: todo lo que se apoya en él es sólido.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do mostrar el estado siempre con texto.",
+      "Do usar precios reales con números tabulares y una sola acción principal por local.",
+      "Do dejar el foco azul visible en todos los controles.",
+      "Do limitar el hover a (hover: hover) and (pointer: fine) y responder a la presión con :active.",
+      "Do mantener las animaciones de la interfaz bajo 300 ms; la hoja usa un resorte.",
+      "Do respetar el movimiento reducido."
+    ],
+    "donts": [
+      "Don't imitar las apps de delivery genéricas.",
+      "Don't caer en el cliché del puerto: azul marino con naranjo, anclas y timones decorativos.",
+      "Don't usar vidrio esmerilado sobre el mapa, neón ni degradados violeta.",
+      "Don't usar fondos crema o arena con serif editorial.",
+      "Don't poner pulsos infinitos en los pines ni en la promo.",
+      "Don't usar degradados en el texto, mayúsculas sobre cada sección, flechas en los botones, bordes laterales de color ni tarjetas dentro de tarjetas."
+    ]
+  }
+}

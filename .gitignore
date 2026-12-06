@@ -1,0 +1,17 @@
+# Dependencias y compilación (se regeneran con npm install / npm run build)
+node_modules
+dist
+
+# Sistema
+.DS_Store
+Thumbs.db
+*.log
+
+# Variables de entorno y ajustes locales
+.env
+.env.*
+.claude/settings.local.json
+
+# impeccable: caché del revisor y excepciones privadas
+.impeccable/hook.cache.json
+.impeccable/config.local.json

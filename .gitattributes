@@ -1,0 +1,7 @@
+# Mantener los finales de línea LF que ya usan los archivos del proyecto
+* text=auto eol=lf
+*.jpg binary
+*.jpeg binary
+*.png binary
+*.webp binary
+*.woff2 binary

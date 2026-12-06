@@ -1,0 +1,107 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "overused-font",
+        "value": "montserrat",
+        "files": [
+          "respaldo/mapa-v1/base.css"
+        ],
+        "createdAt": "2026-12-06T16:28:29.027Z",
+        "reason": "Claude: respaldo de la versión v1 que el usuario pidió guardar sin cambios; Vite no compila esta carpeta"
+      },
+      {
+        "rule": "overused-font",
+        "value": "montserrat",
+        "files": [
+          "respaldo/mapa-v1/src/pages/mapa.css"
+        ],
+        "createdAt": "2026-12-06T16:28:29.204Z",
+        "reason": "Claude: respaldo de la versión v1 que el usuario pidió guardar sin cambios; Vite no compila esta carpeta"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "*",
+        "files": [
+          "src/pages/saikoon.css"
+        ],
+        "createdAt": "2026-12-06T16:37:22.928Z",
+        "reason": "Claude: la página de Saikoon conserva la marca propia del local (PRODUCT.md, Brand Commitments); DESIGN.md describe solo el mapa"
+      },
+      {
+        "rule": "design-system-color",
+        "value": "*",
+        "files": [
+          "src/pages/saikoon.css"
+        ],
+        "createdAt": "2026-12-06T16:37:23.130Z",
+        "reason": "Claude: la página de Saikoon conserva la marca propia del local (PRODUCT.md, Brand Commitments); DESIGN.md describe solo el mapa"
+      },
+      {
+        "rule": "design-system-radius",
+        "value": "*",
+        "files": [
+          "src/pages/saikoon.css"
+        ],
+        "createdAt": "2026-12-06T16:37:23.273Z",
+        "reason": "Claude: la página de Saikoon conserva la marca propia del local (PRODUCT.md, Brand Commitments); DESIGN.md describe solo el mapa"
+      },
+      {
+        "rule": "design-system-font-size",
+        "value": "*",
+        "files": [
+          "src/pages/saikoon.css"
+        ],
+        "createdAt": "2026-12-06T16:37:23.413Z",
+        "reason": "Claude: la página de Saikoon conserva la marca propia del local (PRODUCT.md, Brand Commitments); DESIGN.md describe solo el mapa"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "*",
+        "files": [
+          "respaldo/mapa-v1/**"
+        ],
+        "createdAt": "2026-12-06T16:37:23.620Z",
+        "reason": "Claude: respaldo de la versión v1 que el usuario pidió guardar sin cambios; Vite no compila esta carpeta"
+      },
+      {
+        "rule": "design-system-color",
+        "value": "*",
+        "files": [
+          "respaldo/mapa-v1/**"
+        ],
+        "createdAt": "2026-12-06T16:37:23.811Z",
+        "reason": "Claude: respaldo de la versión v1 que el usuario pidió guardar sin cambios; Vite no compila esta carpeta"
+      },
+      {
+        "rule": "design-system-radius",
+        "value": "*",
+        "files": [
+          "respaldo/mapa-v1/**"
+        ],
+        "createdAt": "2026-12-06T16:37:23.978Z",
+        "reason": "Claude: respaldo de la versión v1 que el usuario pidió guardar sin cambios; Vite no compila esta carpeta"
+      },
+      {
+        "rule": "design-system-font-size",
+        "value": "*",
+        "files": [
+          "respaldo/mapa-v1/**"
+        ],
+        "createdAt": "2026-12-06T16:37:24.143Z",
+        "reason": "Claude: respaldo de la versión v1 que el usuario pidió guardar sin cambios; Vite no compila esta carpeta"
+      },
+      {
+        "rule": "bounce-easing",
+        "value": "*",
+        "files": [
+          "respaldo/mapa-v1/**"
+        ],
+        "createdAt": "2026-12-06T16:37:24.293Z",
+        "reason": "Claude: respaldo de la versión v1 que el usuario pidió guardar sin cambios; Vite no compila esta carpeta"
+      }
+    ]
+  }
+}
