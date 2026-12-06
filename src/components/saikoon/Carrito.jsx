@@ -9,7 +9,7 @@ import { IcoAtras, IcoBasura, IcoBolsa, IcoCerrar, IcoChequeo, IcoMoto, IcoReloj
 import { Contador } from './HojaProducto.jsx';
 
 const CLAVE_DATOS = 'pch.datos-cliente.v1';
-const datosIniciales = { nombre: '', entrega: 'delivery', direccion: '', referencia: '', horario: 'ahora', hora: '', pago: local.pagos[0], palitos: 2, notas: '' };
+const datosIniciales = { nombre: '', entrega: 'delivery', direccion: '', referencia: '', horario: 'ahora', hora: '', pago: local.pagos.delivery[0], palitos: 2, notas: '' };
 
 export function NumeroAnimado({ valor }) {
   const mv = useMotionValue(valor);
@@ -61,6 +61,11 @@ function Panel({ dia, onCerrar, escritorio }) {
     setErrores((e) => ({ ...e, [campo]: undefined }));
   };
 
+  // Cada tipo de entrega tiene sus formas de pago. Si la elegida no aplica (por ejemplo, efectivo
+  // al pasar a delivery), vale la primera disponible; al volver a retiro se recupera la elección.
+  const pagos = local.pagos[datos.entrega];
+  const pago = pagos.includes(datos.pago) ? datos.pago : pagos[0];
+
   const validar = () => {
     const e = {};
     if (!datos.nombre.trim()) e.nombre = 'Escribe tu nombre';
@@ -72,8 +77,8 @@ function Panel({ dia, onCerrar, escritorio }) {
 
   const mensaje = useMemo(() => mensajePedido({
     local, items, dia,
-    datos: { ...datos, nombre: datos.nombre.trim() || '(sin nombre)', direccion: datos.direccion.trim() || '(sin dirección)' },
-  }), [items, datos, dia]);
+    datos: { ...datos, pago, nombre: datos.nombre.trim() || '(sin nombre)', direccion: datos.direccion.trim() || '(sin dirección)' },
+  }), [items, datos, pago, dia]);
   const enlace = enlaceWhatsApp(local.whatsapp, mensaje);
 
   const enviar = (e) => {
@@ -191,7 +196,20 @@ function Panel({ dia, onCerrar, escritorio }) {
                   )}
                 </AnimatePresence>
 
-                <Segmentado etiqueta="Forma de pago" valor={datos.pago} onCambiar={set('pago')} opciones={local.pagos.map((p) => ({ v: p, t: p }))} />
+                <div className="sk-form__grupo">
+                  {pagos.length > 1 ? (
+                    <Segmentado etiqueta="Forma de pago" valor={pago} onCambiar={set('pago')} opciones={pagos.map((p) => ({ v: p, t: p }))} />
+                  ) : (
+                    <div className="sk-campo">
+                      <span className="sk-campo__etiqueta">Forma de pago</span>
+                      <p className="sk-form__retiro"><IcoChequeo size={18} /> <span><strong>{pago}</strong></span></p>
+                    </div>
+                  )}
+                  <p className="sk-form__nota">
+                    {pago === 'Transferencia' ? 'Saikoon te envía los datos para transferir por WhatsApp.' : 'Pagas en el local al retirar.'}
+                    {datos.entrega === 'delivery' && ' Efectivo y tarjeta, solo al retirar en el local.'}
+                  </p>
+                </div>
 
                 <div className="sk-campo sk-campo--fila">
                   <span className="sk-campo__etiqueta">Palitos</span>

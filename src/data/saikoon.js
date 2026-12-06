@@ -4,7 +4,7 @@
 // Supuestos que hay que confirmar con Saikoon (marcados con "CONFIRMAR"):
 // - Precios de bebestibles (la carta no los trae): se envían como "a confirmar".
 // - Opciones de "Arma tu roll" (proteínas, vegetales y envolturas disponibles).
-// - Formas de pago y costo de despacho.
+// - Costo de despacho.
 
 const F = (n) => `img/saikoon/${n}.webp`; // foto real del local
 const I = (n) => `img/ilus/${n}.svg`; // ilustración provisoria (reemplazable por foto)
@@ -16,7 +16,13 @@ export const local = {
   telefono: '+56 9 9064 7526',
   direccion: 'Del Canelo 382, Plaza de Llolleo, San Antonio',
   logo: 'img/saikoon/logo.png',
-  pagos: ['Efectivo', 'Transferencia', 'Tarjeta'], // CONFIRMAR
+  // Formas de pago según el tipo de entrega (confirmadas con el local el 6 de diciembre de 2026):
+  // el delivery se paga solo por transferencia (el local envía los datos por WhatsApp);
+  // efectivo y tarjeta se aceptan solo en el local, al retirar.
+  pagos: {
+    delivery: ['Transferencia'],
+    retiro: ['Transferencia', 'Efectivo', 'Tarjeta'],
+  },
   notaPromos: 'Promociones no modificables. No válidas días feriados.',
 };
 
