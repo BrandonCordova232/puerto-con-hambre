@@ -2,12 +2,14 @@ import { IcoWhatsApp, IcoMapa, IcoPin, IcoReloj } from '../Iconos.jsx';
 import { Simbolo } from '../mapa/Marca.jsx';
 import { locales } from '../../data/locales.js';
 import { resumenHorario } from '../../lib/horario.js';
+import { Noche } from './Escena.jsx';
 
 const ficha = locales.find((l) => l.id === 'saikoon');
 
 export function Pie({ local }) {
   return (
     <footer className="sk-pie">
+      <Noche />
       <div className="sk-contenedor sk-pie__in">
         <div className="sk-pie__marca">
           <img src={local.logo} alt="Logo de Saikoon Sushi" width="72" height="72" />

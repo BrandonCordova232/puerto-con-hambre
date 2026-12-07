@@ -3,6 +3,9 @@ import { useCarrito } from '../../store/carrito.jsx';
 import { precio } from '../../lib/formato.js';
 import { precioDesde } from '../../lib/precio.js';
 import { IcoMas } from '../Iconos.jsx';
+import { Sticker } from './Japon.jsx';
+import { NINJA_EN_FOTO } from './Escena.jsx';
+import { dormir } from './paleta.js';
 
 /** ¿Hay que elegir algo antes de agregar? Si no, el botón + agrega directo. */
 export const requiereHoja = (p) => (p.opciones ?? []).some((o) => (o.tipo === 'uno' && o.requerido) || o.tipo === 'varios' || o.tipo === 'reparto');
@@ -31,12 +34,21 @@ function useCuenta(id) {
 /** Una categoría de la carta, con sus subsecciones (Tablas trae Tempura y Vegetariana). */
 export function Seccion({ categoria, subs = [], onAbrir }) {
   const foto = esFoto(categoria.banner) ? categoria.banner : null;
+  const NinjaFoto = NINJA_EN_FOTO[categoria.id];
   return (
     <section id={`cat-${categoria.id}`} className="sk-sec" aria-labelledby={`t-${categoria.id}`}>
       <div className="sk-sec__lado">
-        <h2 id={`t-${categoria.id}`} className="sk-rotulo">{categoria.nombre}</h2>
+        <div className="sk-sec__cabeza">
+          <h2 id={`t-${categoria.id}`} className="sk-rotulo">{categoria.nombre}</h2>
+          <Sticker icono={categoria.icono} />
+        </div>
         {categoria.bajada && <p className="sk-sec__bajada">{categoria.bajada}</p>}
-        {foto && <img className="sk-sec__foto" src={foto} alt={`${categoria.nombre} de Saikoon Sushi`} loading="lazy" width="1200" height="560" />}
+        {foto && (
+          <div className="sk-sec__foto-zona">
+            <img className="sk-sec__foto" src={foto} alt={`${categoria.nombre} de Saikoon Sushi`} loading="lazy" width="1200" height="560" />
+            {NinjaFoto && <NinjaFoto className="sk-ninja-foto sk-deco" ref={dormir} />}
+          </div>
+        )}
       </div>
       <div className="sk-sec__carta">
         <Productos categoria={categoria} onAbrir={onAbrir} />

@@ -7,6 +7,7 @@ import { mensajePedido, enlaceWhatsApp } from '../../lib/whatsapp.js';
 import { useMedia } from '../../lib/useMedia.js';
 import { IcoAtras, IcoBasura, IcoBolsa, IcoCerrar, IcoChequeo, IcoMoto, IcoReloj, IcoTienda, IcoWhatsApp, IcoFlecha, IcoPin } from '../Iconos.jsx';
 import { Contador } from './HojaProducto.jsx';
+import { GatoSuerte, Petalos } from './Japon.jsx';
 
 const CLAVE_DATOS = 'pch.datos-cliente.v1';
 const datosIniciales = { nombre: '', entrega: 'delivery', direccion: '', referencia: '', horario: 'ahora', hora: '', pago: local.pagos.delivery[0], palitos: 2, notas: '' };
@@ -125,7 +126,7 @@ function Panel({ dia, onCerrar, escritorio }) {
               <motion.div key="pedido" initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }} transition={{ duration: 0.22 }}>
                 {items.length === 0 ? (
                   <div className="sk-vacio">
-                    <img src="img/ilus/arma-tu-roll.svg" alt="" width="600" height="450" />
+                    <GatoSuerte className="sk-vacio__gato" />
                     <p className="sk-vacio__titulo">Tu pedido está vacío</p>
                     <p>Agrega tablas, rolls o la promo del día desde la carta.</p>
                     <button type="button" className="sk-btn sk-btn--rojo" onClick={onCerrar}>Ver la carta</button>
@@ -235,6 +236,7 @@ function Panel({ dia, onCerrar, escritorio }) {
 
             {paso === 'enviado' && (
               <motion.div key="enviado" className="sk-enviado" initial={{ opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }}>
+                <Petalos className="sk-petalos--enviado" />
                 <motion.span className="sk-enviado__check" initial={{ scale: 0, rotate: -30 }} animate={{ scale: 1, rotate: 0 }} transition={{ type: 'spring', stiffness: 300, damping: 14, delay: 0.1 }}>
                   <IcoChequeo size={44} />
                 </motion.span>

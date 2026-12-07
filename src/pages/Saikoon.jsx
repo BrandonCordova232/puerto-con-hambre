@@ -19,6 +19,14 @@ export default function Saikoon() {
   const [dia] = useState(diaChile);
   const [producto, setProducto] = useState(null);
   const [carritoAbierto, setCarritoAbierto] = useState(false);
+  // Pausa de las animaciones decorativas (chef, ninjas, pétalos, luciérnagas). Se recuerda en este equipo.
+  const [quieto, setQuieto] = useState(() => {
+    try { return localStorage.getItem('sk.quieto') === '1'; } catch { return false; }
+  });
+  const alternarQuieto = () => setQuieto((q) => {
+    try { localStorage.setItem('sk.quieto', q ? '0' : '1'); } catch { /* sin almacenamiento */ }
+    return !q;
+  });
 
   // Si se llegó desde la promo de la tarjeta del mapa, baja directo a la promo del día.
   useEffect(() => {
@@ -40,10 +48,10 @@ export default function Saikoon() {
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className="sk">
+      <div className={`sk ${quieto ? 'sk--quieto' : ''}`}>
         <a className="sk-saltar" href="#carta" onClick={(e) => { e.preventDefault(); document.getElementById('carta')?.scrollIntoView(); }}>Ir a la carta</a>
         <Cabecera onCarrito={() => setCarritoAbierto(true)} />
-        <Portada />
+        <Portada quieto={quieto} onQuieto={alternarQuieto} />
         <PromoDia dia={dia} onAbrir={setProducto} />
         <Carta onAbrir={setProducto} />
         <Pie local={local} />

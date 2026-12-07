@@ -88,6 +88,8 @@ export function Carta({ onAbrir }) {
         animate={{ opacity: 1, x: 0 }}
         transition={{ duration: 0.22, ease: [0.23, 1, 0.32, 1] }}
       >
+        {/* Al cambiar de pestaña, un corte de cuchillo cruza la carta. */}
+        {dir !== 0 && <span className="sk-corte sk-deco" aria-hidden="true" />}
         {saltos.length > 1 && (
           <nav className="sk-saltos" aria-label={`Secciones de ${grupo.nombre}`}>
             {saltos.map((c) => (

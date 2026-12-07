@@ -20,6 +20,8 @@
   --sombra-1: 0 1px 2px rgba(17, 17, 19, .06), 0 6px 18px rgba(17, 17, 19, .07);
   --sombra-2: 0 2px 6px rgba(17, 17, 19, .08), 0 22px 44px rgba(17, 17, 19, .16);
   --ease-out: cubic-bezier(.23, 1, .32, 1);
+  /* Borde blanco troquelado de los stickers (cuatro sombras sin desenfoque). */
+  --troquel: drop-shadow(2px 0 0 #fff) drop-shadow(-2px 0 0 #fff) drop-shadow(0 2px 0 #fff) drop-shadow(0 -2px 0 #fff);
   --cab: 56px;
   --tabs: 70px;
   --seg-top: env(safe-area-inset-top, 0px);
@@ -27,6 +29,9 @@
   --olas: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='24' viewBox='0 0 48 24'%3E%3Cg fill='none' stroke='%23000' stroke-opacity='.055' stroke-width='1.1'%3E%3Cpath d='M0 24a24 24 0 0 1 48 0M6 24a18 18 0 0 1 36 0M12 24a12 12 0 0 1 24 0M18 24a6 6 0 0 1 12 0'/%3E%3Cpath d='M-24 12a24 24 0 0 1 48 0M-18 12a18 18 0 0 1 36 0M-12 12a12 12 0 0 1 24 0M24 12a24 24 0 0 1 48 0M30 12a18 18 0 0 1 36 0M36 12a12 12 0 0 1 24 0'/%3E%3C/g%3E%3C/svg%3E");
   --olas-blancas: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='24' viewBox='0 0 48 24'%3E%3Cg fill='none' stroke='%23fff' stroke-opacity='.09' stroke-width='1.1'%3E%3Cpath d='M0 24a24 24 0 0 1 48 0M6 24a18 18 0 0 1 36 0M12 24a12 12 0 0 1 24 0M18 24a6 6 0 0 1 12 0'/%3E%3Cpath d='M-24 12a24 24 0 0 1 48 0M-18 12a18 18 0 0 1 36 0M-12 12a12 12 0 0 1 24 0M24 12a24 24 0 0 1 48 0M30 12a18 18 0 0 1 36 0M36 12a12 12 0 0 1 24 0'/%3E%3C/g%3E%3C/svg%3E");
   min-height: 100dvh;
+  /* Los stickers parten agrandados y quedan así mientras duermen fuera de la pantalla: que nunca
+     abran scroll lateral. clip (no hidden) no crea contenedor de scroll, así las pestañas siguen pegadas. */
+  overflow-x: clip;
   background: var(--papel) var(--olas);
   color: var(--texto);
   font-family: 'Montserrat Variable', system-ui, sans-serif;
@@ -122,8 +127,11 @@ html.sin-scroll, html.sin-scroll body { overflow: hidden; }
 .sk-estado--cerrado i { background: #fff; box-shadow: none; opacity: .7; }
 .sk-portada__foto { display: none; }
 .sk-portada__ola { position: absolute; left: 0; bottom: -1px; width: 100%; height: 40px; }
+/* Rama de cerezo y pétalos: detrás del texto, nunca encima. */
+.sk-portada__in { position: relative; z-index: 1; }
 @media (min-width: 900px) {
   .sk-portada { padding: 32px 0 96px; }
+  /* En escritorio la rama cruza por delante de la esquina de la foto, alineada al contenedor. */
   .sk-portada__in { grid-template-columns: minmax(0, 1fr) minmax(0, .95fr); gap: 48px; }
   .sk-portada__foto {
     display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover;
@@ -156,13 +164,18 @@ html.sin-scroll, html.sin-scroll body { overflow: hidden; }
 .sk-precio-flyer small { color: var(--rojo); font-size: 22px; margin-right: 2px; }
 
 /* ---------- promo del día ---------- */
-.sk-promo { padding-top: 10px; }
+.sk-promo { position: relative; padding-top: 10px; }
 .sk-promo__caja {
+  position: relative; z-index: 1;
   display: grid; grid-template-columns: 96px minmax(0, 1fr); grid-template-areas: "foto txt" "pie pie" "nota nota";
   gap: 12px 14px; padding: 14px; border-radius: var(--r-m);
   background: var(--negro) var(--olas-blancas); color: #fff; box-shadow: var(--sombra-2);
 }
-.sk-promo__foto { grid-area: foto; align-self: start; aspect-ratio: 1; padding: 0; border: 0; border-radius: var(--r-s); overflow: hidden; background: #26262a; }
+/* El ninja queda detrás del recuadro y solo asoma la cabeza por el borde de arriba. */
+.sk-promo__ninja { position: absolute; z-index: 0; top: -40px; right: 22px; width: 96px; height: auto; }
+.sk-promo__foto-zona { grid-area: foto; align-self: start; position: relative; display: grid; }
+.sk-promo__foto { display: block; width: 100%; aspect-ratio: 1; padding: 0; border: 0; border-radius: var(--r-s); overflow: hidden; background: #26262a; }
+.sk-promo__sello { position: absolute; top: -12px; left: -12px; width: 46px; height: auto; transform: rotate(-12deg); pointer-events: none; filter: drop-shadow(0 3px 5px rgba(0, 0, 0, .4)); }
 .sk-promo__foto img { width: 100%; height: 100%; object-fit: cover; transition: transform .6s var(--ease-out); }
 .sk-promo__txt { grid-area: txt; min-width: 0; align-self: center; }
 .sk-promo__titulo { font-weight: 900; font-style: italic; text-transform: uppercase; font-size: 25px; line-height: 1; letter-spacing: -.01em; color: var(--rojo); }
@@ -199,7 +212,10 @@ html.sin-scroll, html.sin-scroll body { overflow: hidden; }
     grid-template-columns: 220px minmax(0, 1fr) auto; grid-template-areas: "foto txt pie" "foto nota nota";
     gap: 10px 28px; padding: 16px 24px 16px 16px;
   }
-  .sk-promo__foto { align-self: stretch; aspect-ratio: auto; min-height: 150px; }
+  .sk-promo__foto-zona { align-self: stretch; }
+  .sk-promo__foto { height: 100%; aspect-ratio: auto; min-height: 150px; }
+  .sk-promo__sello { top: -16px; left: -16px; width: 62px; }
+  .sk-promo__ninja { top: -58px; right: 40px; width: 128px; }
   .sk-promo__titulo { font-size: 30px; }
   .sk-promo__nombre { font-size: 21px; }
   .sk-promo__pie { flex-direction: column; flex-wrap: nowrap; align-items: stretch; align-self: center; }
@@ -237,7 +253,7 @@ html.sin-scroll, html.sin-scroll body { overflow: hidden; }
   .sk-tab__detalle { font-size: 12.5px; }
 }
 
-.sk-panel { padding-bottom: 8px; }
+.sk-panel { position: relative; padding-bottom: 8px; }
 .sk-saltos { display: flex; gap: 8px; overflow-x: auto; margin: 0 -16px; padding: 14px 16px 2px; scrollbar-width: none; }
 .sk-saltos::-webkit-scrollbar { display: none; }
 .sk-salto {
@@ -250,6 +266,23 @@ html.sin-scroll, html.sin-scroll body { overflow: hidden; }
 /* ---------- secciones ---------- */
 .sk-sec { padding-top: 26px; scroll-margin-top: calc(var(--cab) + var(--tabs) + var(--seg-top) + 6px); }
 .sk-sec__lado { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; margin-bottom: 6px; }
+.sk-sec__cabeza { display: flex; align-items: center; gap: 12px; }
+/* Sticker junto a cada rótulo: borde blanco troquelado y una sombra corta, girado como pegado a mano. */
+.sk-sticker {
+  --giro: -7deg;
+  flex: none; width: 50px; height: 50px; transform: rotate(var(--giro));
+  filter: var(--troquel) drop-shadow(0 4px 5px rgba(17, 17, 19, .2));
+  animation: sk-pegar .55s var(--ease-out) both, sk-menear 6s 1.4s ease-in-out infinite;
+}
+.sk-sec:nth-of-type(even) .sk-sticker { --giro: 6deg; animation-delay: 0s, 3.6s; }
+/* Se pega de golpe al abrir la pestaña y de vez en cuando se menea, como un sticker animado. */
+@keyframes sk-pegar { from { opacity: 0; transform: rotate(calc(var(--giro) - 26deg)) scale(1.5); } 55% { opacity: 1; } to { transform: rotate(var(--giro)); } }
+@keyframes sk-menear {
+  0%, 86%, 100% { transform: rotate(var(--giro)); }
+  89% { transform: rotate(calc(var(--giro) + 10deg)) scale(1.08); }
+  93% { transform: rotate(calc(var(--giro) - 7deg)) scale(1.04); }
+  97% { transform: rotate(calc(var(--giro) + 3deg)); }
+}
 .sk-sec__bajada { max-width: 60ch; font-size: 14.5px; line-height: 1.45; color: var(--texto-2); }
 .sk-sec__foto { width: 100%; aspect-ratio: 16 / 7; object-fit: cover; border-radius: var(--r-m); background: #222; margin-top: 2px; }
 .sk-sub { margin-top: 26px; scroll-margin-top: calc(var(--cab) + var(--tabs) + var(--seg-top) + 6px); }
@@ -271,7 +304,11 @@ html.sin-scroll, html.sin-scroll body { overflow: hidden; }
   padding: 11px 8px; border-radius: var(--r-s); transition: background .15s ease;
 }
 .sk-item__titulo { grid-area: nombre; display: flex; align-items: center; gap: 8px; min-width: 0; }
-.sk-item__titulo::before { content: ''; flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--rojo); }
+/* Viñeta: flor de cerezo roja de cinco pétalos. */
+.sk-item__titulo::before {
+  content: ''; flex: none; width: 12px; height: 12px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-13 -13 26 26'%3E%3Cpath d='M0 0C-4.6-3.4-6-9.4-2.8-12.6L0-10.6 2.8-12.6C6-9.4 4.6-3.4 0 0Z' transform='rotate(0)' fill='%23e4252b'/%3E%3Cpath d='M0 0C-4.6-3.4-6-9.4-2.8-12.6L0-10.6 2.8-12.6C6-9.4 4.6-3.4 0 0Z' transform='rotate(72)' fill='%23e4252b'/%3E%3Cpath d='M0 0C-4.6-3.4-6-9.4-2.8-12.6L0-10.6 2.8-12.6C6-9.4 4.6-3.4 0 0Z' transform='rotate(144)' fill='%23e4252b'/%3E%3Cpath d='M0 0C-4.6-3.4-6-9.4-2.8-12.6L0-10.6 2.8-12.6C6-9.4 4.6-3.4 0 0Z' transform='rotate(216)' fill='%23e4252b'/%3E%3Cpath d='M0 0C-4.6-3.4-6-9.4-2.8-12.6L0-10.6 2.8-12.6C6-9.4 4.6-3.4 0 0Z' transform='rotate(288)' fill='%23e4252b'/%3E%3Ccircle r='2.2' fill='%23fff'/%3E%3C/svg%3E") center / contain no-repeat;
+}
 .sk-item__nombre {
   padding: 0; border: 0; background: none; color: inherit; text-align: left;
   font-size: 16px; font-weight: 700; line-height: 1.25; transition: color .15s ease;
@@ -479,7 +516,10 @@ html.sin-scroll, html.sin-scroll body { overflow: hidden; }
 .sk-cajon__pie .sk-btn { margin-top: 12px; }
 
 .sk-vacio { text-align: center; padding: 16px 8px; display: flex; flex-direction: column; align-items: center; gap: 6px; }
-.sk-vacio img { width: 220px; border-radius: var(--r-l); margin-bottom: 12px; box-shadow: var(--sombra-2); }
+.sk-vacio__gato { width: 128px; height: auto; margin-bottom: 8px; }
+/* El gato de la suerte llama dos veces con la pata al abrir el pedido vacío. */
+.sk-gato__pata { transform-box: fill-box; transform-origin: 90% 92%; animation: sk-llamar .9s .25s var(--ease-out) 2 both; }
+@keyframes sk-llamar { 0%, 100% { transform: rotate(0); } 45% { transform: rotate(14deg); } }
 .sk-vacio__titulo { font-size: 20px; font-weight: 900; }
 .sk-vacio p { color: var(--texto-2); }
 .sk-vacio .sk-btn { margin-top: 14px; }
@@ -506,7 +546,8 @@ html.sin-scroll, html.sin-scroll body { overflow: hidden; }
   background: #d9fdd3; color: #111; font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; font-size: 13.5px; line-height: 1.45;
   white-space: pre-wrap; box-shadow: 0 1px 1px rgba(0, 0, 0, .12); overflow-wrap: anywhere;
 }
-.sk-enviado { display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; padding: 28px 6px; }
+.sk-enviado { position: relative; isolation: isolate; display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; padding: 28px 6px; }
+.sk-petalos--enviado { z-index: -1; }
 .sk-enviado__check { width: 92px; height: 92px; border-radius: 50%; display: grid; place-items: center; background: var(--wsp); color: #fff; box-shadow: 0 18px 36px rgba(22, 138, 69, .35); }
 .sk-enviado__titulo { font-size: 22px; font-weight: 900; }
 .sk-enviado p { color: var(--texto-2); max-width: 34ch; }
@@ -531,7 +572,7 @@ html.sin-scroll, html.sin-scroll body { overflow: hidden; }
 .sk-vuelo { position: absolute; top: 0; left: 0; width: 56px; height: 56px; border-radius: 50%; object-fit: cover; box-shadow: 0 0 0 3px #fff, 0 10px 24px rgba(0, 0, 0, .35); }
 
 /* ---------- pie ---------- */
-.sk-pie { margin-top: 56px; padding: 40px 0 120px; background: var(--negro) var(--olas-blancas); color: #e9e4de; }
+.sk-pie { position: relative; margin-top: 56px; padding: 0 0 120px; background: var(--negro) var(--olas-blancas); color: #e9e4de; }
 .sk-pie__in { display: grid; gap: 22px; }
 .sk-pie__marca { display: flex; align-items: center; gap: 14px; }
 .sk-pie__marca img { width: 72px; height: 72px; border-radius: 50%; }
@@ -553,4 +594,262 @@ html.sin-scroll, html.sin-scroll body { overflow: hidden; }
   .sk-saltos { margin: 0 -32px; padding-left: 32px; padding-right: 32px; }
   .sk-pie__in { grid-template-columns: auto 1fr auto; align-items: center; gap: 40px; }
   .sk-pie__pch { justify-self: end; }
+}
+
+
+/* =====================================================================
+   Escenas japonesas animadas
+   Todo lo decorativo lleva .sk-deco y se detiene fuera de pantalla (data-dormido), con el botón de
+   pausa (.sk--quieto) y con "reducir movimiento". Solo se anima transform y opacity.
+   ===================================================================== */
+.sk-deco[data-dormido], .sk-deco[data-dormido] *,
+.sk--quieto .sk-deco, .sk--quieto .sk-deco * { animation-play-state: paused !important; }
+
+/* Viñeta de las filas: la flor gira un pétalo al pasar el mouse. */
+.sk-item__titulo::before { transition: transform .5s var(--ease-out); }
+@media (hover: hover) and (pointer: fine) { .sk-item:hover .sk-item__titulo::before { transform: rotate(72deg) scale(1.2); } }
+
+/* ---------- portada: capas con profundidad ---------- */
+.sk-portada__deco { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.sk-capa { position: absolute; inset: 0; pointer-events: none; }
+.sk-capa--medio { overflow: hidden; }
+.sk-capa__in { position: absolute; inset: 0; }
+.sk-portada__fuji { position: absolute; right: -40px; bottom: 30px; width: 300px; height: auto; --fuji: #d0222a; --fuji-nieve: #f4b3b6; }
+.sk-portada__nube { position: absolute; width: 120px; height: auto; animation: sk-nube 26s ease-in-out infinite alternate; }
+.sk-portada__nube--1 { top: 36%; left: -34px; }
+.sk-portada__nube--2 { top: 60%; right: 30%; width: 84px; animation-duration: 32s; animation-delay: -12s; }
+.sk-portada__nube--3 { top: 6%; left: 40%; width: 70px; opacity: .7; animation-duration: 38s; animation-delay: -20s; }
+@keyframes sk-nube { from { transform: translateX(-26px); } to { transform: translateX(30px); } }
+.sk-portada__rama { position: absolute; top: -8px; right: -18px; width: 150px; height: auto; transform-origin: 100% 8%; animation: sk-rama 7s ease-in-out infinite alternate; }
+@keyframes sk-rama { from { transform: rotate(-2deg); } to { transform: rotate(2.4deg); } }
+@media (max-width: 359px) { .sk-portada__rama { width: 118px; right: -24px; } }
+@media (min-width: 900px) {
+  .sk-capa--medio { z-index: 2; }
+  .sk-portada__rama { top: 2px; right: calc(max(0px, (100% - 1200px) / 2) - 6px); width: 230px; }
+  .sk-portada__fuji { right: auto; left: 24%; bottom: 46px; width: 480px; }
+  .sk-portada__nube { width: 170px; }
+}
+/* Al bajar, el Fuji se hunde más lento y la rama sube: profundidad sin mover el texto. */
+@supports (animation-timeline: scroll()) {
+  .sk-capa--lejos { animation: sk-hundir linear both; animation-timeline: scroll(root); animation-range: 0 520px; }
+  .sk-capa--medio { animation: sk-elevar linear both; animation-timeline: scroll(root); animation-range: 0 520px; }
+}
+@keyframes sk-hundir { to { transform: translateY(90px); } }
+@keyframes sk-elevar { to { transform: translateY(-36px); } }
+
+/* pétalos: z0 lejos, z1 al medio, z2 cerca (más grandes, desenfocados y rápidos) */
+.sk-petalos { position: absolute; inset: 0; overflow: hidden; pointer-events: none; container-type: size; --h: 380px; }
+@supports (height: 1cqh) { .sk-petalos { --h: calc(100cqh + 24px); } }
+.sk-petalo { position: absolute; top: -20px; width: 16px; height: 16px; animation: sk-caer var(--t) var(--d) linear 1 both; }
+.sk-petalo svg { display: block; animation: sk-mecer var(--t) var(--d) ease-in-out 1 both; }
+.sk-petalo--z0 { --zs: .62; --zt: 3; }
+.sk-petalo--z0 svg { opacity: .6; }
+.sk-petalo--z1 { --zs: 1; --zt: 2.2; }
+.sk-petalo--z2 { --zs: 1.7; --zt: 1.5; filter: blur(.8px); }
+.sk-petalos--continuo .sk-petalo { animation: sk-caer calc(var(--t) * var(--zt)) calc(var(--d) * 2.6) linear infinite both; }
+.sk-petalos--continuo .sk-petalo svg { animation: sk-vaiven calc(var(--t) * .7) ease-in-out infinite alternate both; }
+@keyframes sk-caer {
+  0% { transform: translateY(0); opacity: 0; }
+  8% { opacity: 1; }
+  82% { opacity: 1; }
+  100% { transform: translateY(var(--h)); opacity: 0; }
+}
+@keyframes sk-mecer {
+  0% { transform: translateX(0) rotate(0) scale(calc(var(--s) * var(--zs, 1))); }
+  30% { transform: translateX(16px) rotate(calc(var(--g) * .35)) scale(calc(var(--s) * var(--zs, 1))); }
+  65% { transform: translateX(-12px) rotate(calc(var(--g) * .7)) scale(calc(var(--s) * var(--zs, 1))); }
+  100% { transform: translateX(10px) rotate(var(--g)) scale(calc(var(--s) * var(--zs, 1))); }
+}
+@keyframes sk-vaiven {
+  from { transform: translateX(-12px) rotate(0) scale(calc(var(--s) * var(--zs, 1))); }
+  to { transform: translateX(14px) rotate(var(--g)) scale(calc(var(--s) * var(--zs, 1))); }
+}
+
+/* fila del estado + botón de pausa */
+.sk-portada__txt { position: relative; }
+.sk-portada__fila { display: flex; align-items: center; gap: 8px; margin-top: 14px; }
+.sk-portada__fila .sk-estado { margin-top: 0; }
+.sk-pausa {
+  position: relative; flex: none; width: 34px; height: 34px; display: grid; place-items: center; padding: 0;
+  border: 0; border-radius: 50%; background: rgba(0, 0, 0, .22); color: #fff; transition: background .2s ease, transform .14s var(--ease-out);
+}
+.sk-pausa::after { content: ''; position: absolute; inset: -5px; border-radius: 50%; }
+.sk-pausa:active { transform: scale(.92); }
+@media (hover: hover) and (pointer: fine) { .sk-pausa:hover { background: rgba(0, 0, 0, .36); } }
+
+/* ---------- chef de la portada ---------- */
+.sk-portada__chef { position: absolute; left: -4px; bottom: -104px; width: 112px; pointer-events: none; }
+/* En el teléfono el chef tiene su propio espacio bajo el estado (que puede ser largo: "abre mañana a las…"). */
+@media (max-width: 899px) { .sk-portada { padding-bottom: 108px; } }
+.sk-portada__luz {
+  position: absolute; left: 50%; top: 46%; width: 170%; aspect-ratio: 1; border-radius: 50%; transform: translate(-50%, -50%);
+  background: radial-gradient(closest-side, rgba(255, 226, 190, .42), rgba(255, 190, 150, .14) 58%, transparent);
+  animation: sk-respirar 3.8s ease-in-out infinite alternate;
+}
+@keyframes sk-respirar { from { opacity: .65; transform: translate(-50%, -50%) scale(.92); } to { opacity: 1; transform: translate(-50%, -50%) scale(1.05); } }
+.sk-chef { position: relative; display: block; width: 100%; height: auto; overflow: visible; filter: var(--troquel) drop-shadow(0 8px 10px rgba(90, 0, 0, .3)); }
+@media (max-width: 359px) { .sk-portada__chef { width: 104px; } }
+@media (min-width: 900px) { .sk-portada__chef { left: auto; right: 0; bottom: -96px; width: 196px; } }
+
+.sk-chef__bote { transform-box: view-box; transform-origin: 100px 150px; animation: sk-chef-bote .9s ease-in-out infinite; }
+@keyframes sk-chef-bote {
+  0%, 66%, 100% { transform: none; }
+  34% { transform: translateY(-1.6px) scale(.99, 1.022); }
+  50% { transform: translateY(1.2px) scale(1.016, .976); }
+}
+.sk-chef__brazo { transform-box: view-box; transform-origin: 62px 110px; animation: sk-chef-corte .9s infinite; }
+@keyframes sk-chef-corte {
+  0% { transform: rotate(0); animation-timing-function: cubic-bezier(.4, 0, .2, 1); }
+  34% { transform: rotate(-26deg); animation-timing-function: cubic-bezier(.6, 0, .9, .5); }
+  48% { transform: rotate(2deg); animation-timing-function: ease-out; }
+  58%, 100% { transform: rotate(0); }
+}
+.sk-chef__brillo { transform-box: fill-box; transform-origin: center; transform: scale(0); animation: sk-chef-brillo .9s infinite; }
+@keyframes sk-chef-brillo { 0%, 20% { transform: scale(0) rotate(0); } 32% { transform: scale(1.4) rotate(45deg); } 42%, 100% { transform: scale(0) rotate(90deg); } }
+.sk-chef__golpe { opacity: 0; animation: sk-golpe .9s infinite; }
+@keyframes sk-golpe { 0%, 46% { opacity: 0; } 50% { opacity: 1; } 64%, 100% { opacity: 0; } }
+.sk-chef__colas { transform-box: view-box; transform-origin: 133px 56px; animation: sk-flamear .45s ease-in-out infinite alternate; }
+@keyframes sk-flamear { from { transform: rotate(-7deg); } to { transform: rotate(9deg); } }
+/* Cada golpe de cuchillo lanza un ingrediente distinto: seis golpes, seis saltos. */
+.sk-chef__ing { opacity: 0; transform-box: fill-box; transform-origin: center; animation: sk-chef-salto 5.4s calc(var(--i) * .9s + .43s) infinite; }
+@keyframes sk-chef-salto {
+  0% { opacity: 0; transform: translate(0, 0) rotate(0) scale(.4); animation-timing-function: cubic-bezier(.2, .7, .4, 1); }
+  1.5% { opacity: 1; }
+  8% { transform: translate(calc(var(--dx) * .55), var(--alto)) rotate(calc(var(--giro) * .5)) scale(1.08); animation-timing-function: cubic-bezier(.6, 0, .85, .45); }
+  15.5% { opacity: 1; transform: translate(var(--dx), 2px) rotate(var(--giro)) scale(1); }
+  17.5%, 100% { opacity: 0; transform: translate(var(--dx), 2px) rotate(var(--giro)) scale(1); }
+}
+
+/* vapor (sopa, té, olla) */
+.sk-vapor path { fill: none; stroke: rgba(17, 17, 19, .5); stroke-width: 1.8; stroke-linecap: round; opacity: .5; animation: sk-vapor 2.4s ease-out infinite; }
+.sk-vapor--claro path { stroke: rgba(255, 255, 255, .75); }
+.sk-vapor path:nth-child(2) { animation-delay: .8s; }
+.sk-vapor path:nth-child(3) { animation-delay: 1.6s; }
+@keyframes sk-vapor { 0% { opacity: 0; transform: translateY(4px); } 30% { opacity: .85; } 100% { opacity: 0; transform: translateY(-11px); } }
+
+/* ojos que parpadean y colas del cintillo al viento (ninjas y chef) */
+.sk-ojos { transform-box: fill-box; transform-origin: center; animation: sk-parpadeo 4.6s infinite; }
+@keyframes sk-parpadeo { 0%, 93%, 100% { transform: none; } 95.5% { transform: scaleY(.1); } }
+.sk-colas { transform-box: fill-box; transform-origin: 0% 45%; animation: sk-flamear .5s ease-in-out infinite alternate; }
+
+/* ---------- promo: el ninja se asoma, mira de reojo y el sello cae de golpe ---------- */
+.sk-promo__ninja { animation: sk-asomar 5.2s ease-in-out infinite; }
+@keyframes sk-asomar { 0%, 100% { transform: translateY(2px); } 45%, 60% { transform: translateY(-5px); } }
+.sk-promo__ninja .sk-ojos { animation: sk-reojo 6.4s ease-in-out infinite; }
+@keyframes sk-reojo {
+  0%, 30%, 100% { transform: none; }
+  36%, 48% { transform: translateX(-3px); }
+  50% { transform: translateX(-3px) scaleY(.1); }
+  52%, 64% { transform: translateX(3px); }
+  70% { transform: none; }
+}
+.sk-promo__sello { animation: sk-sellar .5s .5s cubic-bezier(.3, 1.5, .5, 1) both; }
+@keyframes sk-sellar { from { opacity: 0; transform: rotate(-40deg) scale(1.8); } 60% { opacity: 1; } to { transform: rotate(-12deg) scale(1); } }
+
+/* ---------- ninjas pegados en las fotos ---------- */
+.sk-sec__foto-zona { position: relative; width: 100%; }
+.sk-sec__foto-zona:has(.sk-ninja-foto) { margin-bottom: 12px; }
+.sk-ninja-foto {
+  position: absolute; right: -6px; bottom: -16px; width: 96px; height: auto; transform: rotate(-4deg);
+  filter: var(--troquel) drop-shadow(0 6px 8px rgba(17, 17, 19, .28));
+}
+@media (min-width: 960px) { .sk-ninja-foto { right: -20px; bottom: -20px; width: 116px; } }
+.sk-velocidad { stroke-dasharray: 14 10; animation: sk-velocidad .8s linear infinite; }
+@keyframes sk-velocidad { to { stroke-dashoffset: 24; } }
+
+.sk-corte__ninja { transform-box: view-box; transform-origin: 56px 100px; animation: sk-flotar 2.6s ease-in-out infinite; }
+@keyframes sk-flotar { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
+.sk-corte__brazo { transform-box: view-box; transform-origin: 72px 76px; animation: sk-tajo 2.6s infinite; }
+@keyframes sk-tajo {
+  0% { transform: rotate(0); animation-timing-function: ease-in-out; }
+  26% { transform: rotate(-38deg); animation-timing-function: cubic-bezier(.7, 0, 1, .6); }
+  33% { transform: rotate(26deg); animation-timing-function: ease-out; }
+  40%, 70% { transform: rotate(20deg); animation-timing-function: ease-in-out; }
+  100% { transform: rotate(0); }
+}
+.sk-corte__arco { opacity: 0; transform-box: fill-box; transform-origin: 0 0; animation: sk-arco 2.6s infinite; }
+@keyframes sk-arco { 0%, 30% { opacity: 0; transform: scale(.6) rotate(-20deg); } 34% { opacity: 1; transform: none; } 54%, 100% { opacity: 0; transform: none; } }
+.sk-corte__mitad { transform-box: fill-box; transform-origin: center; }
+.sk-corte__mitad--a { animation: sk-mitad-a 2.6s infinite; }
+.sk-corte__mitad--b { animation: sk-mitad-b 2.6s infinite; }
+@keyframes sk-mitad-a { 0%, 32% { transform: none; } 38%, 78% { transform: translate(-6px, 3px) rotate(-16deg); } 92%, 100% { transform: none; } }
+@keyframes sk-mitad-b { 0%, 32% { transform: none; } 38%, 78% { transform: translate(7px, -4px) rotate(18deg); } 92%, 100% { transform: none; } }
+
+.sk-reparto__cuerpo { transform-box: view-box; transform-origin: 80px 118px; animation: sk-trote .18s ease-in-out infinite alternate; }
+@keyframes sk-trote { from { transform: translateY(0); } to { transform: translateY(-3.5px) rotate(-1deg); } }
+.sk-reparto__paso--a { animation: sk-cuadro-a .36s steps(1, end) infinite; }
+.sk-reparto__paso--b { opacity: 0; animation: sk-cuadro-b .36s steps(1, end) infinite; }
+@keyframes sk-cuadro-a { 0% { opacity: 1; } 50%, 100% { opacity: 0; } }
+@keyframes sk-cuadro-b { 0% { opacity: 0; } 50%, 100% { opacity: 1; } }
+.sk-reparto__bufanda { transform-box: fill-box; transform-origin: 100% 40%; animation: sk-flamear .3s ease-in-out infinite alternate; }
+
+.sk-te__cabeza { transform-box: view-box; transform-origin: 60px 72px; animation: sk-cabecear 3.4s ease-in-out infinite; }
+@keyframes sk-cabecear { 0%, 100% { transform: rotate(-4deg); } 50% { transform: rotate(4deg); } }
+
+/* ---------- corte de cuchillo al cambiar de pestaña ---------- */
+.sk-corte {
+  position: absolute; z-index: 3; left: 0; right: 0; top: 12px; height: 5px; pointer-events: none;
+  border-radius: 50%; transform: rotate(-2.5deg);
+  background: linear-gradient(90deg, transparent, var(--negro) 14%, var(--rojo) 72%, #fff 95%, transparent);
+  clip-path: inset(0 100% 0 0); animation: sk-tajo-pestana .5s var(--ease-out) forwards;
+}
+@keyframes sk-tajo-pestana {
+  0% { clip-path: inset(0 100% 0 0); opacity: 1; }
+  55% { clip-path: inset(0 0 0 0); opacity: 1; }
+  100% { clip-path: inset(0 0 0 100%); opacity: 0; }
+}
+
+/* ---------- noche del pie: luna, Fuji, bambú, yatai y luciérnagas ---------- */
+.sk-noche { position: relative; height: 210px; overflow: hidden; margin-bottom: 24px; pointer-events: none; --farol-tapa: #45454d; --farol-cordon: #8a847c; }
+.sk-noche::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 26px; background: linear-gradient(rgba(17, 17, 19, 0), var(--negro)); }
+.sk-noche__luna {
+  position: absolute; top: 12px; right: 21%; width: 40px; height: 40px; border-radius: 50%;
+  background: radial-gradient(circle at 38% 36%, #fffaea, #f1dca6 72%);
+}
+.sk-noche__luna::before {
+  content: ''; position: absolute; inset: -34px; border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(246, 225, 170, .34), rgba(246, 225, 170, 0));
+  animation: sk-respirar-luna 5s ease-in-out infinite alternate;
+}
+@keyframes sk-respirar-luna { from { opacity: .6; transform: scale(.9); } to { opacity: 1; transform: scale(1.08); } }
+.sk-noche__fuji { position: absolute; left: 50%; bottom: 0; width: 520px; max-width: none; height: auto; transform: translateX(-64%); --fuji: #22222a; --fuji-nieve: #3e3e4a; }
+.sk-noche__nube { position: absolute; top: 52px; left: 10%; width: 110px; height: auto; --nube: rgba(255, 255, 255, .05); --nube-linea: rgba(255, 255, 255, .09); animation: sk-nube 30s ease-in-out infinite alternate; }
+.sk-noche__bambu { position: absolute; bottom: -12px; width: 96px; height: auto; }
+.sk-noche__bambu--izq { left: -24px; }
+.sk-noche__bambu--der { right: -28px; transform: scaleX(-1); }
+.sk-bambu__canas { transform-box: view-box; transform-origin: 55px 260px; animation: sk-bambu 6s ease-in-out infinite alternate; }
+.sk-bambu__hojas { transform-box: view-box; transform-origin: 55px 260px; animation: sk-bambu-hojas 4.2s -1s ease-in-out infinite alternate; }
+@keyframes sk-bambu { from { transform: rotate(-1.4deg); } to { transform: rotate(1.6deg); } }
+@keyframes sk-bambu-hojas { from { transform: rotate(-2.6deg); } to { transform: rotate(2.8deg); } }
+.sk-noche__yatai { position: absolute; left: 50%; bottom: -8px; width: 226px; height: auto; transform: translateX(-50%); }
+.sk-noren { transform-box: fill-box; transform-origin: 50% 0; animation: sk-noren 3.2s ease-in-out infinite alternate; animation-delay: calc(var(--n) * -.8s); }
+@keyframes sk-noren { from { transform: skewX(-5deg); } to { transform: skewX(5deg); } }
+.sk-yatai__farol { transform-box: fill-box; transform-origin: 50% 0; animation: sk-farol 3.6s ease-in-out infinite alternate; animation-delay: calc(var(--n) * -1.4s); }
+@keyframes sk-farol { from { transform: rotate(-4deg); } to { transform: rotate(4deg); } }
+.sk-yatai__halo, .sk-yatai__luz { animation: sk-titilar 2.4s ease-in-out infinite; }
+.sk-yatai__luz { animation-duration: 3.4s; }
+@keyframes sk-titilar { 0%, 100% { opacity: .85; } 35% { opacity: 1; } 52% { opacity: .68; } 70% { opacity: .95; } }
+.sk-yatai__gato .sk-gato__pata { animation: sk-llamar 1.5s ease-in-out infinite; }
+.sk-noche__luces { position: absolute; inset: 0; }
+.sk-luciernaga {
+  position: absolute; width: 5px; height: 5px; border-radius: 50%; background: #f6ffb8; opacity: .5;
+  box-shadow: 0 0 6px 2px rgba(220, 255, 120, .7), 0 0 16px 6px rgba(200, 255, 90, .22);
+  animation: sk-deriva var(--t) var(--d) ease-in-out infinite alternate, sk-brillar calc(var(--t) * .5) var(--d) ease-in-out infinite;
+}
+@keyframes sk-deriva { from { transform: translate(0, 0); } to { transform: translate(var(--mx), var(--my)); } }
+@keyframes sk-brillar { 0%, 100% { opacity: .08; } 50% { opacity: 1; } }
+@media (min-width: 860px) {
+  .sk-noche { height: 250px; margin-bottom: 32px; }
+  .sk-noche__yatai { width: 330px; }
+  .sk-noche__bambu { width: 124px; }
+  .sk-noche__bambu--izq { left: 3%; }
+  .sk-noche__bambu--der { right: 3%; }
+  .sk-noche__fuji { width: 780px; }
+  .sk-noche__luna { top: 18px; right: 27%; width: 50px; height: 50px; }
+}
+
+/* ---------- reducir movimiento: todo quieto y visible ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .sk-deco, .sk-deco *, .sk-promo__sello, .sk-gato__pata { animation: none !important; }
+  .sk-petalos, .sk-corte, .sk-pausa { display: none; }
 }

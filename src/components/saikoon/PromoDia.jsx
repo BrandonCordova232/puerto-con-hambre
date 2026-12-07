@@ -6,6 +6,8 @@ import { precio } from '../../lib/formato.js';
 import { useCarrito } from '../../store/carrito.jsx';
 import { IcoAtras, IcoMas } from '../Iconos.jsx';
 import { resumenPiezas } from './Seccion.jsx';
+import { Ninja, Sello } from './Japon.jsx';
+import { dormir } from './paleta.js';
 
 /** Promo del día, como el recuadro "PROMO MARTES" de los flyers, y las del resto de la semana a un toque. */
 export function PromoDia({ dia, onAbrir }) {
@@ -21,10 +23,15 @@ export function PromoDia({ dia, onAbrir }) {
 
   return (
     <section id="promo" className="sk-promo sk-contenedor" aria-labelledby="sk-promo-titulo">
+      {/* El ninja se asoma por detrás del recuadro de la promo. */}
+      <Ninja className="sk-promo__ninja sk-deco" ref={dormir} />
       <div className="sk-promo__caja">
-        <button type="button" className="sk-promo__foto" onClick={() => onAbrir(promo)} aria-label={`Ver qué trae: ${promo.nombre}`}>
-          <img src={promo.img} alt="" width="600" height="600" />
-        </button>
+        <div className="sk-promo__foto-zona">
+          <button type="button" className="sk-promo__foto" onClick={() => onAbrir(promo)} aria-label={`Ver qué trae: ${promo.nombre}`}>
+            <img src={promo.img} alt="" width="600" height="600" />
+          </button>
+          <Sello className="sk-promo__sello" />
+        </div>
         <div className="sk-promo__txt">
           <h2 id="sk-promo-titulo" className="sk-promo__titulo">Promo {DIAS[dia].toLowerCase()}</h2>
           <p className="sk-promo__nombre">{promo.nombre}</p>
