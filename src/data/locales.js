@@ -58,3 +58,9 @@ export const hitos = [
 
 /** Promo de hoy de un local (o undefined). */
 export const promoDelDia = (local, dia) => local.promos?.find((p) => p.dia === dia);
+
+/**
+ * Datos de la red Puerto con Hambre, para los locales que quieran sumarse.
+ * CONFIRMAR: falta el WhatsApp de contacto. Mientras sea null, el bloque "Súmate" no muestra botón.
+ */
+export const red = { whatsapp: null };

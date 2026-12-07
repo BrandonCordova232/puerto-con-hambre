@@ -14,7 +14,7 @@ import {
   TreeIcon, WavesIcon, AnchorSimpleIcon, MountainsIcon,
 } from '@phosphor-icons/react';
 import { URL_ESTILO, COLOR_LOCAL, crearTransformador, aplicarAmbiente, ambientePara } from '../components/mapa/estilo.js';
-import { ciudad, locales, rubros, hitos, promoDelDia } from '../data/locales.js';
+import { ciudad, locales, rubros, hitos, promoDelDia, red } from '../data/locales.js';
 import { Marca, BanderasIzadas } from '../components/mapa/Marca.jsx';
 import { useMedia } from '../lib/useMedia.js';
 import { posicionSol, SOL_FIJO } from '../lib/sol.js';
@@ -28,13 +28,26 @@ setWorkerUrl(urlWorker);
 
 const VOLVIENDO = 'pch.volviendo';
 const IR_A = 'pch.ir-a';
+// Ya se vio el vuelo de entrada en esta sesión: las siguientes visitas abren directo en la vista 3D.
+const VISTO = 'pch.visto';
+// Si el mapa no termina de cargar en este tiempo, se ofrece reintentar o ir directo a la carta.
+const ESPERA_MAXIMA = 12000;
 const PROMOS = 'Promos de hoy';
-const FILTROS = ['Todos', PROMOS, ...rubros.filter((r) => r !== 'Todos')];
+const activos = locales.filter((l) => l.estado === 'activo');
+// Solo se ofrecen como filtro los rubros que ya tienen un local donde pedir.
+const FILTROS = ['Todos', PROMOS, ...rubros.filter((r) => r !== 'Todos' && activos.some((l) => l.rubro === r))];
 
 const ICONO_RUBRO = { Sushi: FishIcon, Mariscos: ShrimpIcon, Pizza: PizzaIcon, Hamburguesas: HamburgerIcon, Café: CoffeeIcon };
 const ICONO_HITO = { plaza: TreeIcon, playa: WavesIcon, puerto: AnchorSimpleIcon, paseo: WavesIcon, cerro: MountainsIcon };
-// La plaza está pegada a Saikoon: su nombre aparece solo al acercarse, para no tapar el pin.
-const ZOOM_HITO = { 'plaza-llolleo': 15.9 };
+// La plaza está pegada a Saikoon: su nombre aparece solo bien de cerca, para no chocar con la ficha del pin.
+const ZOOM_HITO = { 'plaza-llolleo': 17.3 };
+// Textos de la librería del mapa (lectores de pantalla y botón de créditos).
+const TEXTOS_MAPA = {
+  'Map.Title': 'Mapa',
+  'Marker.Title': 'Marcador',
+  'AttributionControl.ToggleAttribution': 'Mostrar u ocultar los créditos del mapa',
+  'AttributionControl.MapFeedback': 'Reportar un error del mapa',
+};
 
 // Luz del mapa: "auto" sigue la hora real de San Antonio; los otros fijan un momento del día.
 const MODOS = ['auto', 'dia', 'atardecer', 'noche'];
@@ -46,7 +59,6 @@ const ESTADO_PIN = { abierto: 'Abierto', pronto: 'Cierra pronto', cerrado: 'Cerr
 // Color de la barra del navegador en el teléfono, igual a la barra superior de cada tema.
 const COLOR_BARRA = { claro: '#fbfcfe', oscuro: '#101a2e' };
 
-const activos = locales.filter((l) => l.estado === 'activo');
 const calcularAmbiente = (modo, fecha) => ambientePara(modo === 'auto' ? posicionSol(fecha, ciudad.centro) : SOL_FIJO[modo]);
 // La interfaz pasa a tema oscuro cuando el sol ya se puso en San Antonio.
 const temaPara = (ambiente) => (ambiente.sol.elevacion > -4 ? 'claro' : 'oscuro');
@@ -54,8 +66,9 @@ const temaPara = (ambiente) => (ambiente.sol.elevacion > -4 ? 'claro' : 'oscuro'
 const tonoMapa = (ambiente) => (ambiente.sol.elevacion >= 5 ? 'claro' : 'oscuro');
 const localDelEnlace = () => {
   const q = new URLSearchParams(window.location.hash.split('?')[1] ?? '');
-  return locales.find((l) => l.id === q.get('local'));
+  return activos.find((l) => l.id === q.get('local'));
 };
+const saikoon = locales.find((l) => l.id === 'saikoon');
 
 export default function Mapa() {
   const contenedor = useRef(null);
@@ -75,9 +88,21 @@ export default function Mapa() {
   const [ubicando, setUbicando] = useState(false);
   const [aviso, setAviso] = useState(null);
   const [buscando, setBuscando] = useState(false);
+  const [demora, setDemora] = useState(false);
+  // Alto de la hoja cerrada en el teléfono (asa, fila del local y promo): lo mide la hoja.
+  const [asomo, setAsomo] = useState(97);
+  const asomoRef = useRef(asomo);
+  asomoRef.current = asomo;
   const escritorio = useMedia('(min-width: 900px)');
   const escritorioRef = useRef(escritorio);
   escritorioRef.current = escritorio;
+
+  // Si el mapa no carga a tiempo (sin red, o el servidor del mapa no responde), la pantalla de carga ofrece salidas.
+  useEffect(() => {
+    if (listo || fallo) return undefined;
+    const t = setTimeout(() => setDemora(true), ESPERA_MAXIMA);
+    return () => clearTimeout(t);
+  }, [listo, fallo]);
 
   // Reloj: cada minuto se revisan el horario, la promo del día y la luz del mapa.
   const [ahora, setAhora] = useState(() => new Date());
@@ -124,13 +149,13 @@ export default function Mapa() {
   // Márgenes de cámara: en el escritorio el panel ya no tapa el mapa; en el teléfono, la hoja sí.
   const relleno = () => (escritorioRef.current
     ? { left: 56, top: 56, right: 96, bottom: 56 }
-    : { top: 32, bottom: 160, left: 32, right: 72 });
+    : { top: 32, bottom: asomoRef.current + 64, left: 32, right: 72 });
 
   // ---------- creación del mapa ----------
   useEffect(() => {
     const volviendo = sessionStorage.getItem(VOLVIENDO);
     const inicial = volviendo ? null : localDelEnlace();
-    const saikoon = locales.find((l) => l.id === 'saikoon');
+    const yaVisto = sessionStorage.getItem(VISTO);
     let m;
     try {
       m = new MapaGL({
@@ -143,6 +168,7 @@ export default function Mapa() {
         attributionControl: false,
         canvasContextAttributes: { antialias: true },
         fadeDuration: 200,
+        locale: TEXTOS_MAPA,
       });
     } catch (e) {
       console.error(e);
@@ -170,9 +196,15 @@ export default function Mapa() {
       new Marker({ element: el, anchor }).setLngLat(coords).addTo(m);
       return el;
     };
-    setElementos(Object.fromEntries(locales.map((l) => [l.id, nuevoMarcador('pin-raiz', l.coords, 'bottom')])));
+    // Solo los locales donde ya se puede pedir van en el mapa; los próximos quedan en la lista.
+    setElementos(Object.fromEntries(activos.map((l) => [l.id, nuevoMarcador('pin-raiz', l.coords, 'bottom')])));
     setElementosHitos(Object.fromEntries(hitos.map((h) => [h.id, nuevoMarcador('hito-raiz', h.coords, 'center')])));
 
+    // Tocar el mapa fuera de un pin suelta el local elegido (arrastrar no cuenta como toque).
+    m.on('click', (e) => {
+      if (e.originalEvent?.target?.closest?.('.pin-raiz')) return;
+      setSeleccion(null);
+    });
     m.on('rotate', () => setRumbo(m.getBearing()));
     m.on('zoomend', () => setZoom(m.getZoom()));
     m.on('pitchend', () => setEs3D(m.getPitch() > 10));
@@ -227,15 +259,17 @@ export default function Mapa() {
         m.easeTo({ bearing: -72, duration: 2400, easing: (t) => 1 - (1 - t) ** 3 });
         return;
       }
+      sessionStorage.setItem(VISTO, '1');
       if (inicial) {
         // Enlace compartido de un local: el vuelo de entrada termina sobre ese local.
         setSeleccion(inicial.id);
-        m.flyTo({ center: inicial.coords, zoom: 16.6, pitch: 66, bearing: -72, duration: 3200, curve: 1.25, padding: relleno() });
+        m.flyTo({ center: inicial.coords, zoom: 16.6, pitch: 66, bearing: -72, duration: 2400, curve: 1.25, padding: relleno() });
         return;
       }
       // Vuelo de entrada: de la vista de la ciudad a la vista 3D de Llolleo, con el local
-      // en la parte del mapa que no tapan los controles ni la hoja.
-      m.flyTo({ center: ciudad.centro, ...ciudad.vista3D, duration: 3200, curve: 1.25, padding: relleno() });
+      // en la parte del mapa que no tapan los controles ni la hoja. Solo la primera vez en la sesión.
+      if (yaVisto) m.jumpTo({ center: ciudad.centro, ...ciudad.vista3D, padding: relleno() });
+      else m.flyTo({ center: ciudad.centro, ...ciudad.vista3D, duration: 2000, curve: 1.25, padding: relleno() });
     });
     return () => m.remove();
   }, []);
@@ -270,7 +304,7 @@ export default function Mapa() {
     if (!m) return;
     m.flyTo({
       center: l.coords, zoom: 16.6, pitch: 66, bearing: m.getBearing() - 30, duration: 2200,
-      padding: escritorioRef.current ? { top: 48, right: 72, bottom: 0, left: 0 } : { top: 0, right: 0, bottom: 180, left: 0 },
+      padding: escritorioRef.current ? { top: 48, right: 72, bottom: 0, left: 0 } : { top: 0, right: 0, bottom: asomoRef.current + 84, left: 0 },
     });
   };
 
@@ -296,6 +330,8 @@ export default function Mapa() {
     setEs3D(a3D);
   };
 
+  // En el escritorio la luz se cambia desde los controles del mapa (un toque, el siguiente momento);
+  // en el teléfono se elige en la lista, para no sumar otro botón sobre el mapa.
   const cambiarModo = () => {
     const siguiente = MODOS[(MODOS.indexOf(modo) + 1) % MODOS.length];
     setModo(siguiente);
@@ -367,16 +403,21 @@ export default function Mapa() {
       estados={estados}
       distancias={distancias}
       filtrado={filtrado}
+      modo={modo}
+      onModo={setModo}
+      onAsomo={setAsomo}
       onLimpiar={() => { setFiltro('Todos'); setBusqueda(''); }}
       onEnfocar={enfocar}
       onIr={irALocal}
       onCompartir={compartir}
-      onCerrarSeleccion={() => setSeleccion(null)}
     />
   );
 
   return (
-    <div className={`pch ${listo ? 'pch--listo' : ''}`} data-tema={tema} data-mapa={tonoMapa(ambiente)} data-fase={ambiente.fase}>
+    <div
+      className={`pch ${listo ? 'pch--listo' : ''}`} data-tema={tema} data-mapa={tonoMapa(ambiente)} data-fase={ambiente.fase}
+      style={escritorio ? undefined : { '--asomo': `${asomo}px` }}
+    >
       {/* El enlace no cambia el hash: la app usa el hash para sus rutas. */}
       <a
         className="saltar" href="#lista-locales"
@@ -466,9 +507,11 @@ export default function Mapa() {
               <button type="button" className="ctrl ctrl--txt" onClick={alternar3D} aria-label={es3D ? 'Ver mapa plano' : 'Ver mapa en 3D'}>
                 {es3D ? '2D' : '3D'}
               </button>
-              <button type="button" className="ctrl ctrl--luz" onClick={cambiarModo} aria-label={`Luz del mapa: ${NOMBRE_MODO[modo]}. Cambiar`}>
-                <IcoLuz size={20} aria-hidden="true" /><span>{ETIQUETA_MODO[modo]}</span>
-              </button>
+              {escritorio && (
+                <button type="button" className="ctrl ctrl--luz" onClick={cambiarModo} aria-label={`Luz del mapa: ${NOMBRE_MODO[modo]}. Cambiar`}>
+                  <IcoLuz size={20} aria-hidden="true" /><span>{ETIQUETA_MODO[modo]}</span>
+                </button>
+              )}
             </div>
             <div className="grupo">
               <button type="button" className={`ctrl ${yo ? 'ctrl--yo' : ''}`} onClick={ubicarme} aria-label="Ver qué tan cerca estoy" aria-busy={ubicando} title="Qué tan cerca estoy">
@@ -499,16 +542,27 @@ export default function Mapa() {
         {!escritorio && panel}
       </main>
 
-      {/* Pantalla de carga: se izan las banderas de la marca */}
+      {/* Pantalla de carga: se izan las banderas de la marca. Si tarda demasiado, ofrece salidas. */}
       <AnimatePresence>
         {!listo && !fallo && (
           <motion.div className="cargando" exit={{ opacity: 0 }} transition={{ duration: 0.45, delay: 0.15 }}>
             <div className="cargando__in">
               <BanderasIzadas />
-              <div>
+              <div role="status" aria-live="polite">
                 <p className="cargando__marca">Puerto con Hambre</p>
-                <p className="cargando__txt">Cargando el mapa de {ciudad.nombre}…</p>
-                <span className="cargando__barra" aria-hidden="true"><i /></span>
+                {demora ? (
+                  <SinMapa
+                    texto={navigator.onLine
+                      ? 'El mapa está tardando más de lo normal. Puedes reintentar o pedir directo.'
+                      : 'No hay conexión a internet. Revisa tu señal y reintenta.'}
+                    reintentar
+                  />
+                ) : (
+                  <>
+                    <p className="cargando__txt">Cargando el mapa de {ciudad.nombre}…</p>
+                    <span className="cargando__barra" aria-hidden="true"><i /></span>
+                  </>
+                )}
               </div>
             </div>
           </motion.div>
@@ -521,13 +575,28 @@ export default function Mapa() {
             <BanderasIzadas />
             <div>
               <p className="cargando__marca">Puerto con Hambre</p>
-              <p className="cargando__txt">Este dispositivo no pudo abrir el mapa 3D.</p>
-              <a className="btn btn--primario" href="#/saikoon">Ver la carta de Saikoon Sushi</a>
+              <SinMapa texto="Este dispositivo no pudo abrir el mapa 3D, pero igual puedes pedir." />
             </div>
           </div>
         </div>
       )}
     </div>
+  );
+}
+
+/** Salidas cuando no hay mapa: reintentar, ir directo a la carta o escribir al local. */
+function SinMapa({ texto, reintentar = false }) {
+  return (
+    <>
+      <p className="cargando__txt">{texto}</p>
+      <div className="cargando__acciones">
+        {reintentar && <button type="button" className="btn btn--primario" onClick={() => window.location.reload()}>Reintentar</button>}
+        <a className={`btn ${reintentar ? 'btn--secundario' : 'btn--primario'}`} href={saikoon.ruta}>Ver la carta de {saikoon.nombre}</a>
+      </div>
+      <a className="enlace cargando__wsp" href={`https://wa.me/${saikoon.whatsapp}`} target="_blank" rel="noopener noreferrer">
+        O escríbele por WhatsApp a {saikoon.nombre}
+      </a>
+    </>
   );
 }
 
@@ -593,12 +662,9 @@ function enFrase(lista) {
 
 // ---------- Marcadores ----------
 function Pin({ local, indice, activo, atenuado, promo, estado, onClick }) {
-  const pronto = local.estado === 'pronto';
-  const Ico = ICONO_RUBRO[local.rubro] ?? StorefrontIcon;
-  const etiqueta = pronto
-    ? `${local.nombre}, próximamente`
-    : [local.nombre, estado?.texto, promo && `promo de hoy ${precio(promo.precio)}`, 'ver en el mapa'].filter(Boolean).join(', ');
-  const clases = ['pin', pronto ? 'pin--pronto' : 'pin--activo', activo && 'pin--sel', atenuado && 'pin--off', estado && !estado.abierto && 'pin--cerrado'];
+  const cerrado = estado && !estado.abierto;
+  const etiqueta = [local.nombre, estado?.texto, promo && `promo de hoy ${precio(promo.precio)}`, 'ver en el mapa'].filter(Boolean).join(', ');
+  const clases = ['pin', activo && 'pin--sel', atenuado && 'pin--off', cerrado && 'pin--cerrado'];
   return (
     <button
       type="button"
@@ -607,23 +673,17 @@ function Pin({ local, indice, activo, atenuado, promo, estado, onClick }) {
       onClick={(e) => { e.stopPropagation(); onClick(); }}
       aria-label={etiqueta}
     >
-      {pronto ? (
-        <>
-          <span className="pin__nombre" aria-hidden="true">{local.nombre}, pronto</span>
-          <span className="pin__cuadro" aria-hidden="true"><Ico size={18} /></span>
-        </>
-      ) : (
-        <span className="pin__fila" aria-hidden="true">
-          <span className="pin__tag">
-            <img className="pin__logo" src={local.logo} alt="" width="34" height="34" />
-            <span className="pin__txt">
-              <strong>{local.nombre}</strong>
-              {estado && <small><i className={`punto punto--${estado.estado}`} />{ESTADO_PIN[estado.estado]}</small>}
-            </span>
+      <span className="pin__fila" aria-hidden="true">
+        <span className="pin__tag">
+          <img className="pin__logo" src={local.logo} alt="" width="34" height="34" />
+          <span className="pin__txt">
+            <strong>{local.nombre}</strong>
+            {/* Cerrado, el pin dice cuándo abre: "Cerrado · abre 12:00". */}
+            {estado && <small><i className={`punto punto--${estado.estado}`} />{cerrado ? estado.corto : ESTADO_PIN[estado.estado]}</small>}
           </span>
-          {promo && <span className="pin__precio">{precio(promo.precio)}</span>}
         </span>
-      )}
+        {promo && <span className="pin__precio">{precio(promo.precio)}</span>}
+      </span>
       <span className="pin__aguja" aria-hidden="true" />
       <span className="pin__base" aria-hidden="true" />
     </button>
@@ -647,8 +707,9 @@ function Estado({ estado, corto = false }) {
 // ---------- Panel / hoja de locales ----------
 const MUELLE_HOJA = { type: 'spring', damping: 32, stiffness: 300 };
 
-function PanelLocales({ escritorio, abierta, setAbierta, visibles, seleccion, elegido, dia, estados, distancias, filtrado, onLimpiar, onEnfocar, onIr, onCompartir, onCerrarSeleccion }) {
+function PanelLocales({ escritorio, abierta, setAbierta, visibles, seleccion, elegido, dia, estados, distancias, filtrado, modo, onModo, onAsomo, onLimpiar, onEnfocar, onIr, onCompartir }) {
   const hojaRef = useRef(null);
+  const filaRef = useRef(null);
   const y = useMotionValue(0);
   const [cerradaY, setCerradaY] = useState(0);
   const cerradaMV = useMotionValue(0);
@@ -660,22 +721,34 @@ function PanelLocales({ escritorio, abierta, setAbierta, visibles, seleccion, el
   const activosVisibles = conDistancia(visibles.filter((l) => l.estado === 'activo'));
   const pronto = visibles.filter((l) => l.estado === 'pronto');
   const abiertos = activos.filter((l) => estados[l.id]?.abierto).length;
+  // Teléfono: la fila de arriba sigue al filtro (el local elegido, o el primer resultado).
+  const destacado = escritorio ? null : (elegido ?? activosVisibles[0] ?? pronto[0] ?? activos[0]);
 
-  // Hoja del teléfono: cerrada solo asoma la fila destacada. La posición se mide en píxeles
-  // (alto de la hoja menos el asomo de la hoja en CSS), porque animar entre calc() con var() y 0 deja la hoja corrida.
+  // Hoja del teléfono: cerrada asoma el asa, la fila del local y su promo. Ese alto cambia según el
+  // local (con o sin promo), así que se mide en píxeles cada vez que cambia la fila. La zona segura
+  // de abajo (iPhone) llega en scroll-padding-bottom, que el navegador ya entrega en píxeles.
   useLayoutEffect(() => {
     if (escritorio) return undefined;
     const el = hojaRef.current;
+    let primera = true;
     const medir = () => {
-      const c = el.offsetHeight - (parseFloat(getComputedStyle(el).scrollPaddingBottom) || 97);
+      const asa = el.querySelector('.hoja__asa')?.offsetHeight ?? 24;
+      const seguro = parseFloat(getComputedStyle(el).scrollPaddingBottom) || 0;
+      const visible = Math.round(asa + (filaRef.current?.offsetHeight ?? 73) + seguro);
+      const c = el.offsetHeight - visible;
       setCerradaY(c);
       cerradaMV.set(c);
-      y.jump(abiertaRef.current ? 0 : c);
+      onAsomo(visible);
+      // La primera vez se ubica sin animar; después, el muelle lleva la hoja al nuevo alto.
+      if (primera) y.jump(abiertaRef.current ? 0 : c);
+      primera = false;
     };
     medir();
-    window.addEventListener('resize', medir);
-    return () => window.removeEventListener('resize', medir);
-  }, [escritorio, y, cerradaMV]);
+    const observador = new ResizeObserver(medir);
+    observador.observe(el);
+    if (filaRef.current) observador.observe(filaRef.current);
+    return () => observador.disconnect();
+  }, [escritorio, y, cerradaMV, onAsomo]);
 
   useEffect(() => {
     abiertaRef.current = abierta;
@@ -686,37 +759,30 @@ function PanelLocales({ escritorio, abierta, setAbierta, visibles, seleccion, el
 
   const contenido = (
     <>
-      <div className="panel__cabeza">
+      {/* En el teléfono la fila de arriba ya nombra el local: el título queda para lectores de pantalla. */}
+      <div className={escritorio ? 'panel__cabeza' : 'sr-only'}>
         <h1 id="titulo-locales" className="panel__titulo">Dónde pedir hoy</h1>
         <p className="panel__resumen">
           {abiertos === 0 ? 'Ningún local abierto ahora' : `${plural(abiertos, 'local abierto', 'locales abiertos')} ahora`} en {ciudad.nombre}.
         </p>
       </div>
 
-      <AnimatePresence initial={false}>
-        {escritorio && elegido?.estado === 'pronto' && (
-          <motion.div key="aviso" className="nota-pronto" initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} transition={{ duration: 0.2 }}>
-            <div className="nota-pronto__in">
-              <p><strong>{elegido.nombre}: próximamente.</strong> Este espacio es para un local que se sumará a la red de Puerto con Hambre.</p>
-              <button type="button" className="boton-icono" onClick={onCerrarSeleccion} aria-label="Cerrar aviso"><XIcon size={18} /></button>
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-
       {activosVisibles.map((l) => (
         <TarjetaLocal
-          key={l.id} local={l} seleccionado={seleccion === l.id} dia={dia}
+          key={l.id} local={l} compacta={destacado?.id === l.id} seleccionado={seleccion === l.id} dia={dia}
           estado={estados[l.id]} promo={promoDelDia(l, dia)} distancia={distancias[l.id]}
           onEnfocar={() => onEnfocar(l)} onIr={() => onIr(l)} onIrPromo={() => onIr(l, 'promo')} onCompartir={() => onCompartir(l)}
         />
       ))}
 
-      {visibles.length === 0 && (
+      {activosVisibles.length === 0 && (
         <div className="vacio">
-          <p>No hay locales con ese filtro todavía.</p>
+          <p>{pronto.length > 0 ? 'Todavía no hay dónde pedir eso en el mapa. Abajo verás lo que viene.' : 'Ningún local coincide con ese filtro o búsqueda.'}</p>
           <button type="button" className="btn btn--secundario" onClick={onLimpiar}>Ver todos los locales</button>
         </div>
+      )}
+      {filtrado && activosVisibles.length > 0 && (
+        <button type="button" className="enlace" onClick={onLimpiar}>Quitar filtros</button>
       )}
 
       {pronto.length > 0 && (
@@ -726,12 +792,10 @@ function PanelLocales({ escritorio, abierta, setAbierta, visibles, seleccion, el
             {pronto.map((l) => {
               const Ico = ICONO_RUBRO[l.rubro] ?? StorefrontIcon;
               return (
-                <li key={l.id}>
-                  <button type="button" className={`fila-pronto ${seleccion === l.id ? 'fila-pronto--sel' : ''}`} onClick={() => onEnfocar(l)}>
-                    <span className="fila-pronto__ico" aria-hidden="true"><Ico size={20} /></span>
-                    <span className="fila-pronto__txt"><strong>{l.nombre}</strong><small>{l.rubro}</small></span>
-                    <span className="fila-pronto__tag">Pronto</span>
-                  </button>
+                <li key={l.id} className="fila-pronto">
+                  <span className="fila-pronto__ico" aria-hidden="true"><Ico size={20} /></span>
+                  <span className="fila-pronto__txt"><strong>{l.nombre}</strong><small>{l.rubro}</small></span>
+                  <span className="fila-pronto__tag">Pronto</span>
                 </li>
               );
             })}
@@ -739,10 +803,9 @@ function PanelLocales({ escritorio, abierta, setAbierta, visibles, seleccion, el
         </section>
       )}
 
-      {filtrado && visibles.length > 0 && (
-        <button type="button" className="enlace" onClick={onLimpiar}>Quitar filtros</button>
-      )}
-      <p className="panel__pie">Mapa: © OpenStreetMap, OpenFreeMap y Mapzen. Los próximos locales tienen ubicación referencial.</p>
+      <Sumate />
+      {!escritorio && <LuzMapa modo={modo} onModo={onModo} />}
+      <p className="panel__pie">Mapa: © OpenStreetMap, OpenFreeMap y Mapzen.</p>
     </>
   );
 
@@ -754,8 +817,6 @@ function PanelLocales({ escritorio, abierta, setAbierta, visibles, seleccion, el
     );
   }
 
-  // La fila de arriba sigue al filtro: el local elegido, o el primer resultado.
-  const destacado = elegido ?? activosVisibles[0] ?? pronto[0] ?? activos[0];
   return (
     <motion.aside
       id="lista-locales"
@@ -778,10 +839,13 @@ function PanelLocales({ escritorio, abierta, setAbierta, visibles, seleccion, el
       <button type="button" className="hoja__asa" onClick={() => setAbierta(!abierta)} aria-expanded={abierta} aria-label={abierta ? 'Bajar la lista de locales' : 'Subir la lista de locales'}>
         <i />
       </button>
-      <FilaDestacada
-        local={destacado} estado={destacado && estados[destacado.id]} distancia={destacado && distancias[destacado.id]}
-        onIr={onIr} onCerrar={elegido ? onCerrarSeleccion : null}
-      />
+      <div ref={filaRef} className="hoja__fila">
+        <FilaDestacada
+          local={destacado} estado={destacado && estados[destacado.id]} distancia={destacado && distancias[destacado.id]}
+          promo={destacado && promoDelDia(destacado, dia)} dia={dia} abierta={abierta}
+          onAbrir={() => setAbierta(!abierta)} onIr={onIr}
+        />
+      </div>
       {/* Abierta, la lista se desplaza sin arrastrar la hoja: se baja desde el asa o la fila de arriba. */}
       <motion.div
         className="hoja__scroll"
@@ -794,7 +858,8 @@ function PanelLocales({ escritorio, abierta, setAbierta, visibles, seleccion, el
   );
 }
 
-function FilaDestacada({ local, estado, distancia, onIr, onCerrar }) {
+/** Fila de la hoja cerrada: el local, su estado y la promo de hoy, a un toque de la carta. */
+function FilaDestacada({ local, estado, distancia, promo, dia, abierta, onAbrir, onIr }) {
   if (!local) return null;
   const pronto = local.estado === 'pronto';
   const Ico = ICONO_RUBRO[local.rubro] ?? StorefrontIcon;
@@ -806,25 +871,37 @@ function FilaDestacada({ local, estado, distancia, onIr, onCerrar }) {
         initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }}
         transition={{ duration: 0.2, ease: [0.23, 1, 0.32, 1] }}
       >
-        <span className="destacado__logo">{pronto ? <Ico size={22} aria-hidden="true" /> : <img src={local.logo} alt="" width="48" height="48" />}</span>
-        <span className="destacado__txt">
-          <strong>{local.nombre}</strong>
-          <small>
-            {pronto ? 'Próximamente en el mapa' : estado ? <Estado estado={estado} corto /> : local.rubro}
-            {!pronto && distancia != null && <span className="destacado__dist">{textoDistancia(distancia)}</span>}
-          </small>
-        </span>
-        {pronto ? (
-          onCerrar && <button type="button" className="boton-icono" onClick={onCerrar} aria-label="Cerrar"><XIcon size={18} /></button>
-        ) : (
-          <button type="button" className="btn btn--primario btn--chico" onClick={() => onIr(local)}>Ver carta</button>
+        <div className="destacado__fila">
+          {/* Tocar el local sube (o baja) la hoja con su ficha completa. */}
+          <button type="button" className="destacado__abrir" onClick={onAbrir} aria-expanded={abierta}>
+            <span className="destacado__logo">{pronto ? <Ico size={22} aria-hidden="true" /> : <img src={local.logo} alt="" width="48" height="48" />}</span>
+            <span className="destacado__txt">
+              <strong>{local.nombre}</strong>
+              <small>
+                {pronto ? 'Próximamente en el mapa' : estado ? <Estado estado={estado} corto /> : local.rubro}
+                {!pronto && distancia != null && <span className="destacado__dist">{textoDistancia(distancia)}</span>}
+              </small>
+            </span>
+            <span className="sr-only">{abierta ? ', ocultar la ficha' : ', ver la ficha completa'}</span>
+          </button>
+          {!pronto && <button type="button" className="btn btn--primario btn--chico" onClick={() => onIr(local)}>Ver carta</button>}
+        </div>
+        {promo && (
+          <button type="button" className="promo promo--chica" onClick={() => onIr(local, 'promo')}>
+            <span className="promo__txt">
+              <small>Promo del {DIAS[dia].toLowerCase()}</small>
+              <strong>{promo.corto ?? promo.nombre}</strong>
+            </span>
+            <span className="promo__precio">{precio(promo.precio)}</span>
+          </button>
         )}
       </motion.div>
     </AnimatePresence>
   );
 }
 
-function TarjetaLocal({ local, seleccionado, dia, estado, promo, distancia, onEnfocar, onIr, onIrPromo, onCompartir }) {
+/** Ficha del local. "Compacta" en el teléfono: la fila de arriba ya muestra nombre, estado y promo. */
+function TarjetaLocal({ local, compacta, seleccionado, dia, estado, promo, distancia, onEnfocar, onIr, onIrPromo, onCompartir }) {
   const [rutas, setRutas] = useState(false);
   const [lng, lat] = local.coords;
   const horario = resumenHorario(local.horario);
@@ -832,39 +909,49 @@ function TarjetaLocal({ local, seleccionado, dia, estado, promo, distancia, onEn
   const idNombre = `local-${local.id}`;
   return (
     <article className={`local ${seleccionado ? 'local--sel' : ''}`} aria-labelledby={idNombre}>
+      {/* La foto es la de la promo de hoy, si tiene. */}
       <button type="button" className="local__foto" onClick={onEnfocar} aria-label={`Ver ${local.nombre} en el mapa`}>
-        <img src={local.foto} alt="" loading="lazy" width="700" height="257" />
+        <img src={promo?.img ?? local.foto} alt="" loading="lazy" width="700" height="257" />
       </button>
 
-      <div className="local__cabeza">
-        <img className="local__logo" src={local.logo} alt="" width="48" height="48" />
-        <div className="local__nombre">
-          <h2 id={idNombre}>{local.nombre}</h2>
-          <p>{local.rubro} en {local.sector}</p>
-        </div>
-        <button type="button" className="boton-icono" onClick={onEnfocar} aria-label={`Ver ${local.nombre} en el mapa`} title="Ver en el mapa">
-          <MapPinIcon size={22} />
-        </button>
+      {compacta ? (
+        <h2 id={idNombre} className="sr-only">{local.nombre}</h2>
+      ) : (
+        <>
+          <div className="local__cabeza">
+            <img className="local__logo" src={local.logo} alt="" width="48" height="48" />
+            <div className="local__nombre">
+              <h2 id={idNombre}>{local.nombre}</h2>
+              <p>{local.rubro} en {local.sector}</p>
+            </div>
+            <button type="button" className="boton-icono" onClick={onEnfocar} aria-label={`Ver ${local.nombre} en el mapa`} title="Ver en el mapa">
+              <MapPinIcon size={22} />
+            </button>
+          </div>
+
+          {(estado || distancia != null) && (
+            <p className="local__estado">
+              <Estado estado={estado} />
+              {distancia != null && <span className="local__dist">{textoDistancia(distancia)}</span>}
+            </p>
+          )}
+
+          {promo && (
+            <button type="button" className="promo" onClick={onIrPromo}>
+              <span className="promo__txt">
+                <small>Promo del {DIAS[dia].toLowerCase()}</small>
+                <strong>{promo.corto ?? promo.nombre}</strong>
+              </span>
+              <span className="promo__precio">{precio(promo.precio)}</span>
+            </button>
+          )}
+        </>
+      )}
+
+      <div className="local__pedir">
+        <button type="button" className="btn btn--primario btn--ancho" onClick={onIr}>Ver carta y pedir</button>
+        <p className="local__ayuda">Tu pedido llega directo al WhatsApp del local, sin intermediarios.</p>
       </div>
-
-      {(estado || distancia != null) && (
-        <p className="local__estado">
-          <Estado estado={estado} />
-          {distancia != null && <span className="local__dist">{textoDistancia(distancia)}</span>}
-        </p>
-      )}
-
-      {promo && (
-        <button type="button" className="promo" onClick={onIrPromo}>
-          <span className="promo__txt">
-            <small>Promo del {DIAS[dia].toLowerCase()}</small>
-            <strong>{promo.corto ?? promo.nombre}</strong>
-          </span>
-          <span className="promo__precio">{precio(promo.precio)}</span>
-        </button>
-      )}
-
-      <button type="button" className="btn btn--primario btn--ancho" onClick={onIr}>Ver carta y pedir</button>
 
       <div className="acciones-zona">
         <div className="acciones">
@@ -909,5 +996,37 @@ function TarjetaLocal({ local, seleccionado, dia, estado, promo, distancia, onEn
         </section>
       )}
     </article>
+  );
+}
+
+/** Para los dueños de locales de San Antonio: cómo funciona y cómo sumarse. */
+function Sumate() {
+  const mensaje = encodeURIComponent('Hola, tengo un local de comida en San Antonio y quiero sumarlo a Puerto con Hambre.');
+  return (
+    <section className="sumate" aria-labelledby="titulo-sumate">
+      <h2 id="titulo-sumate" className="sumate__titulo">¿Tienes un local de comida en San Antonio?</h2>
+      <p>Súmalo al mapa. Los pedidos llegan directo a tu WhatsApp y no se cobra comisión por pedido.</p>
+      {/* El botón aparece cuando haya un contacto de Puerto con Hambre en red.whatsapp (locales.js). */}
+      {red.whatsapp && (
+        <a className="btn btn--secundario" href={`https://wa.me/${red.whatsapp}?text=${mensaje}`} target="_blank" rel="noopener noreferrer">
+          Escribir a Puerto con Hambre
+        </a>
+      )}
+    </section>
+  );
+}
+
+/** Luz del mapa en el teléfono: se elige en la lista en vez de ocupar un botón sobre el mapa. */
+function LuzMapa({ modo, onModo }) {
+  return (
+    <fieldset className="luz">
+      <legend className="luz__titulo">Luz del mapa</legend>
+      <div className="luz__opciones">
+        {MODOS.map((m) => (
+          <button key={m} type="button" aria-pressed={modo === m} onClick={() => onModo(m)}>{ETIQUETA_MODO[m]}</button>
+        ))}
+      </div>
+      <p className="luz__nota">Auto sigue la hora real en {ciudad.nombre}.</p>
+    </fieldset>
   );
 }

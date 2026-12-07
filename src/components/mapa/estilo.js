@@ -18,11 +18,12 @@ const TERRENO = {
 export const COLOR_LOCAL = '#d2281e';
 
 // Las tres paletas tienen las mismas claves: así se pueden mezclar en las horas de transición.
-// Día: carta náutica fría. Atardecer: hora azul con brillo ámbar. Noche: tinta, con las autopistas
-// encendidas en luz de sodio.
+// Día: carta náutica fría. Como en las cartas del SHOA, el agua honda es clara y la franja de poca
+// profundidad junto a la costa es más azul, con la línea de costa marcada. Atardecer: hora azul con
+// brillo ámbar. Noche: tinta, con las autopistas encendidas en luz de sodio.
 export const PALETAS = {
   noche: {
-    fondo: '#0b1424', agua: '#0d2340', aguaTexto: '#7a9cc6', tierra: '#0f1a2c', parque: '#10241f', bosque: '#0f211d', hielo: '#16233a',
+    fondo: '#0b1424', agua: '#0d2340', somera: '#17365e', costa: '#3e6898', aguaTexto: '#7a9cc6', tierra: '#0f1a2c', parque: '#10241f', bosque: '#0f211d', hielo: '#16233a',
     calleMenor: '#1c2a40', calleMayor: '#2c3d56', autopista: '#6b5530', borde: '#060b14', sendero: '#17253a', muelle: '#1b2a40',
     pista: '#22324a', aeroArea: '#152238', rodaje: '#1e2d44', canal: '#123158', edificio: '#16233a',
     edif0: '#1a2840', edif12: '#22344f', edif30: '#2c4262', edif60: '#3a5478',
@@ -32,7 +33,7 @@ export const PALETAS = {
     luzIntensidad: 0.3, haloLocal: 0.6,
   },
   atardecer: {
-    fondo: '#1f2a3a', agua: '#28476b', aguaTexto: '#aac4e1', tierra: '#243042', parque: '#22362f', bosque: '#203229', hielo: '#2c3a4e',
+    fondo: '#1f2a3a', agua: '#28476b', somera: '#36608c', costa: '#86a6ca', aguaTexto: '#aac4e1', tierra: '#243042', parque: '#22362f', bosque: '#203229', hielo: '#2c3a4e',
     calleMenor: '#34445b', calleMayor: '#4b5a6e', autopista: '#a8784a', borde: '#141c28', sendero: '#2e3c50', muelle: '#2e3d52',
     pista: '#3a4a60', aeroArea: '#2a384c', rodaje: '#334258', canal: '#2b4a6e', edificio: '#2d3b50',
     edif0: '#35445a', edif12: '#3f4f66', edif30: '#526078', edif60: '#6d7890',
@@ -42,7 +43,7 @@ export const PALETAS = {
     luzIntensidad: 0.5, haloLocal: 0.5,
   },
   dia: {
-    fondo: '#eef2f6', agua: '#9ec5e8', aguaTexto: '#2f5d8a', tierra: '#eaeef3', parque: '#d3e6cf', bosque: '#c6dcc1', hielo: '#f5f7fa',
+    fondo: '#f0f3f6', agua: '#c6def2', somera: '#82b4e1', costa: '#22507f', aguaTexto: '#22507f', tierra: '#ecf0f4', parque: '#d3e6cf', bosque: '#c6dcc1', hielo: '#f5f7fa',
     calleMenor: '#ffffff', calleMayor: '#ffffff', autopista: '#ffe2a0', borde: '#d3dae4', sendero: '#f6f8fb', muelle: '#dfe5ec',
     pista: '#cfd6e0', aeroArea: '#e3e8ee', rodaje: '#d6dde6', canal: '#9ec5e8', edificio: '#dde3eb',
     edif0: '#e3e8ef', edif12: '#e9edf3', edif30: '#eef1f6', edif60: '#f5f7fa',
@@ -103,7 +104,10 @@ function pintura(capa, P, sol) {
     'aeroway-taxiway': ['line-color', P.rodaje],
     'aeroway-runway': ['line-color', P.pista],
     'aeroway-runway-casing': ['line-color', P.borde],
+    'agua-somera': ['line-color', P.somera],
+    costa: ['line-color', P.costa],
     road_area_pier: ['fill-color', P.muelle],
+    'muelle-borde': ['line-color', P.costa],
     road_pier: ['line-color', P.muelle],
     highway_path: ['line-color', P.sendero],
     highway_minor: ['line-color', P.calleMenor],
@@ -156,16 +160,60 @@ const luz = (P, sol) => {
 export function crearTransformador({ pal, sol }) {
   return function transformarEstilo(_anterior, estilo) {
     const capas = [];
+    // El agua (con su franja y su costa) se dibuja después del relieve: así las sombras de los cerros
+    // no manchan el mar y la línea de costa queda nítida sobre el suelo.
+    let agua = [];
     for (const capa of estilo.layers) {
       const c = { ...capa, paint: { ...(capa.paint ?? {}), ...pintura(capa, pal, sol) }, layout: { ...(capa.layout ?? {}) } };
+      // Los límites marítimos corren por la misma costa: en la carta sobran.
+      if (c.id.startsWith('boundary') && c.filter) c.filter = ['all', c.filter, ['!=', ['get', 'maritime'], 1]];
       if (c.type === 'symbol') {
         c.paint['text-halo-width'] = 1.4;
         if (c.id.startsWith('road_oneway')) c.paint['icon-opacity'] = 0.25;
+        // Nombres en castellano: la base prefiere el inglés ("Pacific Ocean").
+        if (JSON.stringify(c.layout['text-field'] ?? '').includes('name_en')) {
+          c.layout['text-field'] = ['coalesce', ['get', 'name:es'], ['get', 'name']];
+        }
+      }
+      // Como en las cartas náuticas, los nombres del agua van en cursiva.
+      if (c.id === 'water_name') {
+        c.layout['text-font'] = ['Noto Sans Italic'];
+        c.layout['text-letter-spacing'] = 0.08;
       }
       // El plano 2D de edificios se apaga cuando aparecen los volúmenes 3D.
       if (c.id === 'building') c.maxzoom = 14.5;
-      capas.push(c);
+      (c.id === 'water' ? agua : capas).push(c);
 
+      // Carta náutica: franja de poca profundidad y línea de costa, dibujadas sobre el borde del agua.
+      // La franja se mantiene angosta: más ancha (se probó con 22 px en el zoom 16) se asoma en los
+      // bordes de las teselas y deja rayas en mar abierto.
+      if (c.id === 'water') {
+        const ancho = ['interpolate', ['linear'], ['zoom'], 12, 3, 14, 6, 15, 9, 16, 12, 18, 16];
+        const mitad = ['interpolate', ['linear'], ['zoom'], 12, 1.5, 14, 3, 15, 4.5, 16, 6, 18, 8];
+        const somera = {
+          id: 'agua-somera', type: 'line', source: 'openmaptiles', 'source-layer': 'water', filter: c.filter,
+          layout: { 'line-join': 'round' },
+          paint: { 'line-width': ancho, 'line-offset': mitad, 'line-blur': mitad },
+        };
+        const costa = {
+          id: 'costa', type: 'line', source: 'openmaptiles', 'source-layer': 'water', filter: c.filter,
+          layout: { 'line-join': 'round' },
+          paint: { 'line-width': ['interpolate', ['linear'], ['zoom'], 10, 0.6, 14, 1.1, 17, 1.8] },
+        };
+        for (const extra of [somera, costa]) {
+          Object.assign(extra.paint, pintura(extra, pal, sol));
+          agua.push(extra);
+        }
+      }
+      // Muelles con borde, como en la carta.
+      if (c.id === 'road_area_pier') {
+        const borde = {
+          id: 'muelle-borde', type: 'line', source: 'openmaptiles', 'source-layer': 'transportation', filter: c.filter, minzoom: 14,
+          paint: { 'line-width': ['interpolate', ['linear'], ['zoom'], 14, 0.6, 17, 1.4] },
+        };
+        Object.assign(borde.paint, pintura(borde, pal, sol));
+        capas.push(borde);
+      }
       // Relieve sombreado justo encima de la cobertura del suelo.
       if (c.id === 'landuse_park') {
         const relieve = {
@@ -173,7 +221,8 @@ export function crearTransformador({ pal, sol }) {
           paint: { 'hillshade-exaggeration': 0.5, 'hillshade-illumination-anchor': 'map' },
         };
         Object.assign(relieve.paint, pintura(relieve, pal, sol));
-        capas.push(relieve);
+        capas.push(relieve, ...agua);
+        agua = [];
       }
       // Edificios en 3D, que crecen al acercarse.
       if (c.id === 'building') {
@@ -191,6 +240,8 @@ export function crearTransformador({ pal, sol }) {
         capas.push(edificios);
       }
     }
+    // Si la base cambiara y no trajera parques, el agua queda justo sobre el fondo.
+    if (agua.length) capas.splice(1, 0, ...agua);
 
     return {
       ...estilo,

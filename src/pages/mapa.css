@@ -33,7 +33,8 @@
   --r-pin: 8px;
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
-  /* Lo que asoma la hoja cerrada en el teléfono: el asa y la fila del local. */
+  /* Lo que asoma la hoja cerrada en el teléfono (asa, fila del local y promo). La hoja lo mide
+     y lo pone en línea; este valor solo rige antes de esa primera medición. */
   --asomo: calc(97px + env(safe-area-inset-bottom, 0px));
 
   color-scheme: light;
@@ -187,14 +188,6 @@
 .panel__resumen { margin-top: 6px; font-size: 16px; color: var(--tinta-2); }
 .panel__pie { margin-top: 4px; font-size: 12px; line-height: 1.5; color: var(--tinta-2); }
 
-.nota-pronto { overflow: hidden; }
-.nota-pronto__in {
-  display: flex; align-items: flex-start; gap: 12px;
-  padding: 12px 8px 12px 16px;
-  background: var(--superficie-2); border: 1.5px dashed var(--tinta-3); border-radius: var(--r-panel);
-}
-.nota-pronto__in p { font-size: 15px; line-height: 1.45; padding-top: 2px; }
-
 /* ---------- ficha del local ---------- */
 .local { display: flex; flex-direction: column; gap: 14px; }
 .local__foto {
@@ -242,6 +235,11 @@
 .promo__txt small { font-size: 13px; font-weight: 600; }
 .promo__txt strong { font-size: 18px; font-weight: 700; line-height: 1.2; }
 .promo__precio { font-family: var(--f-stencil); font-weight: 800; font-size: 30px; line-height: 1; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.promo--chica { min-height: 52px; padding: 8px 14px 8px 12px; gap: 10px; border-radius: var(--r-control); }
+.promo--chica .promo__txt { gap: 1px; }
+.promo--chica .promo__txt small { font-size: 12px; }
+.promo--chica .promo__txt strong { font-size: 16px; }
+.promo--chica .promo__precio { font-size: 25px; }
 
 /* Botones */
 .btn {
@@ -258,6 +256,9 @@
 .btn--chico { min-height: 44px; padding: 0 16px; font-size: 15px; }
 
 /* Acciones secundarias */
+.local__pedir { display: grid; gap: 8px; }
+.local__ayuda { font-size: 14px; line-height: 1.4; color: var(--tinta-2); text-align: center; }
+
 .acciones { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
 .accion {
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
@@ -296,11 +297,8 @@
 .pronto__titulo { margin-bottom: 4px; font-size: 16px; font-weight: 700; }
 .fila-pronto {
   display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; align-items: center; gap: 12px;
-  width: calc(100% + 16px); margin: 0 -8px; padding: 10px 8px;
-  border: 0; border-radius: var(--r-control); background: none; color: var(--tinta); text-align: left;
-  transition: background-color 150ms;
+  padding: 8px 0; color: var(--tinta);
 }
-.fila-pronto:active, .fila-pronto--sel { background: var(--superficie-2); }
 .fila-pronto__ico {
   width: 40px; height: 40px; display: grid; place-items: center;
   border: 1.5px dashed var(--tinta-3); border-radius: var(--r-pin); color: var(--tinta-2);
@@ -311,6 +309,28 @@
 .fila-pronto__tag { font-size: 13px; font-weight: 600; color: var(--tinta-2); }
 
 .vacio p { margin-bottom: 12px; color: var(--tinta-2); }
+
+/* Para dueños de locales */
+.sumate { display: grid; gap: 8px; justify-items: start; padding-top: 18px; border-top: 1px solid var(--linea); }
+.sumate__titulo { font-family: var(--f-titulo); font-weight: 800; font-size: 24px; line-height: 1.05; color: var(--tinta); }
+.sumate p { font-size: 15px; line-height: 1.5; color: var(--tinta-2); }
+.sumate .btn { margin-top: 4px; }
+
+/* Luz del mapa (teléfono): control segmentado dentro de la lista */
+.luz { margin: 0; padding: 18px 0 0; border: 0; border-top: 1px solid var(--linea); min-width: 0; }
+.luz__titulo { float: left; width: 100%; margin-bottom: 10px; padding: 0; font-size: 16px; font-weight: 700; color: var(--tinta); }
+.luz__opciones {
+  clear: both; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px;
+  padding: 4px; border-radius: var(--r-control); background: var(--superficie-2);
+}
+.luz__opciones button {
+  min-height: 44px; padding: 0 4px; border: 0; border-radius: 7px;
+  background: none; color: var(--tinta-2); font: 700 15px/1 var(--f-ui);
+  transition: background-color 150ms, color 150ms, transform 120ms var(--ease-out);
+}
+.luz__opciones button:active { transform: scale(.97); }
+.luz__opciones button[aria-pressed='true'] { background: var(--superficie); color: var(--tinta); box-shadow: var(--sombra-1); }
+.luz__nota { margin-top: 8px; font-size: 13px; color: var(--tinta-2); }
 .enlace {
   align-self: flex-start; min-height: 44px; padding: 0;
   border: 0; background: none; color: var(--azul);
@@ -318,7 +338,6 @@
 }
 
 /* ---------- pines ---------- */
-.pin-raiz:has(.pin--activo) { z-index: 2; }
 .pin-raiz:has(.pin--sel) { z-index: 3; }
 .hito-raiz { pointer-events: none; z-index: 0; }
 
@@ -371,30 +390,12 @@
 .pch[data-tema='claro'] .pin--sel { --verde: #4fd08a; }
 .pch[data-tema='oscuro'] .pin--sel { --verde: #167a42; }
 .pin--off { opacity: .35; }
-.pin:focus-visible .pin__tag, .pin:focus-visible .pin__cuadro { box-shadow: 0 0 0 2px var(--superficie), 0 0 0 5px var(--foco); }
+.pin:focus-visible .pin__tag { box-shadow: 0 0 0 2px var(--superficie), 0 0 0 5px var(--foco); }
 
-/* Pin de un local que viene pronto */
-.pin--pronto::before { content: ''; position: absolute; inset: -6px -6px 0; }
-.pin__cuadro {
-  width: 34px; height: 34px; display: grid; place-items: center;
-  background: var(--superficie); color: var(--tinta-2);
-  border: 1.5px dashed var(--tinta-3); border-radius: var(--r-pin);
-  box-shadow: var(--sombra-1);
-}
-.pin--pronto .pin__aguja { height: 10px; opacity: .7; }
-.pin--pronto .pin__base { width: 8px; height: 8px; background: var(--tinta-3); }
-.pin--pronto.pin--sel .pin__cuadro { border-style: solid; border-color: var(--tinta); color: var(--tinta); }
-.pin__nombre {
-  position: absolute; left: 50%; bottom: calc(100% + 8px);
-  padding: 6px 10px; border-radius: var(--r-pin);
-  background: var(--tinta); color: var(--superficie);
-  font-size: 13px; font-weight: 600; line-height: 1.2; white-space: nowrap;
-  box-shadow: var(--sombra-1);
-  opacity: 0; transform: translate(-50%, 4px);
-  transition: opacity 150ms, transform 150ms var(--ease-out);
-  pointer-events: none;
-}
-.pin--pronto:focus-visible .pin__nombre, .pin--pronto.pin--sel .pin__nombre { opacity: 1; transform: translate(-50%, 0); }
+/* Local cerrado: el pin se apaga y dice cuándo abre. La promo sigue a la vista, en gris. */
+.pin--cerrado .pin__logo { filter: grayscale(1); opacity: .75; }
+.pin--cerrado .pin__precio, .pin--cerrado .pin__base { background: #5d6a82; }
+.pin--cerrado:not(.pin--sel) .pin__tag { box-shadow: none; }
 
 /* Lugares conocidos */
 .hito {
@@ -479,12 +480,16 @@
 .cargando__txt { margin: 8px 0 14px; font-size: 15px; color: var(--tinta-2); }
 .cargando__barra { display: block; width: 180px; height: 4px; overflow: hidden; border-radius: 2px; background: var(--superficie-3); }
 .cargando__barra i { display: block; width: 40%; height: 100%; background: var(--azul-relleno); animation: barra 1.2s var(--ease-in-out) infinite; }
+.cargando__in > div { min-width: 0; max-width: 360px; }
+.cargando__acciones { display: flex; flex-wrap: wrap; gap: 8px; }
+.cargando__acciones .btn { flex: 1 1 auto; white-space: normal; text-align: center; line-height: 1.2; padding-block: 10px; }
+.cargando__wsp { margin-top: 6px; }
 @keyframes barra { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
 
 /* ---------- hover solo con mouse ---------- */
 @media (hover: hover) and (pointer: fine) {
   .filtro:not([aria-pressed='true']):hover { background: var(--superficie-2); border-color: var(--tinta-3); }
-  .ctrl:hover, .buscar__limpiar:hover, .accion:hover, .fila-pronto:hover { background: var(--superficie-3); }
+  .ctrl:hover, .buscar__limpiar:hover, .accion:hover { background: var(--superficie-3); }
   .boton-icono:hover { background: var(--superficie-2); }
   .btn--primario:hover { background: var(--azul-hover); }
   .btn--secundario:hover { background: var(--superficie-3); }
@@ -493,7 +498,8 @@
   .local__foto:hover img { transform: scale(1.03); }
   .pin:hover { transform: translateY(-2px); }
   .pin--sel:hover { transform: scale(1.06) translateY(-2px); }
-  .pin--pronto:hover .pin__nombre { opacity: 1; transform: translate(-50%, 0); }
+  .luz__opciones button:not([aria-pressed='true']):hover { background: var(--superficie-3); color: var(--tinta); }
+  .destacado__abrir:hover strong { text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 2px; }
 }
 
 /* ---------- teléfono ---------- */
@@ -523,8 +529,8 @@
     background: var(--superficie);
     border-radius: var(--r-panel) var(--r-panel) 0 0;
     box-shadow: var(--sombra-2);
-    /* El JS lee este valor para saber cuánto asoma la hoja cerrada. */
-    scroll-padding-bottom: var(--asomo);
+    /* El JS suma este valor (la zona segura de abajo, en píxeles) al alto de la hoja cerrada. */
+    scroll-padding-bottom: env(safe-area-inset-bottom, 0px);
     transition: background-color 400ms;
   }
   .hoja:focus-visible { outline-offset: -3px; }
@@ -536,11 +542,13 @@
   .hoja__asa i { width: 40px; height: 5px; border-radius: 3px; background: var(--asa); }
   .hoja__asa:focus-visible { outline-offset: -3px; }
 
-  .destacado {
-    flex: none;
-    display: grid; grid-template-columns: 48px minmax(0, 1fr) auto; align-items: center; gap: 12px;
-    min-height: 73px; padding: 0 16px 16px;
-    border-bottom: 1px solid var(--linea);
+  .hoja__fila { flex: none; border-bottom: 1px solid var(--linea); }
+  .destacado { display: grid; gap: 10px; padding: 0 16px 14px; }
+  .destacado__fila { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px; min-height: 59px; }
+  .destacado__abrir {
+    display: grid; grid-template-columns: 48px minmax(0, 1fr); align-items: center; gap: 12px;
+    min-width: 0; min-height: 52px; padding: 0;
+    border: 0; background: none; color: var(--tinta); font: inherit; text-align: left;
   }
   .destacado__logo {
     width: 48px; height: 48px; overflow: hidden; display: grid; place-items: center;
@@ -585,7 +593,9 @@
 @media (max-width: 359px) {
   .barra .banderas { height: 14px; }
   .marca__txt { font-size: 18px; }
-  .destacado { grid-template-columns: 44px minmax(0, 1fr) auto; gap: 10px; padding: 0 12px 16px; }
+  .destacado { padding: 0 12px 12px; }
+  .destacado__fila { gap: 10px; }
+  .destacado__abrir { grid-template-columns: 44px minmax(0, 1fr); gap: 10px; }
   .destacado__logo { width: 44px; height: 44px; }
   .destacado__txt strong { font-size: 21px; }
   .destacado__txt small { font-size: 13px; }
@@ -594,6 +604,8 @@
   .accion { font-size: 12px; }
   .cargando__in { flex-direction: column; text-align: center; }
   .cargando__barra { margin: 0 auto; }
+  .cargando__acciones { justify-content: center; }
+  .cargando__wsp { align-self: center; }
 }
 
 @media (prefers-reduced-motion: reduce) {
