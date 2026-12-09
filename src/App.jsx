@@ -21,7 +21,7 @@ export default function App() {
 
   useEffect(() => {
     document.title = ruta === '/saikoon' ? 'Saikoon Sushi · Pide por WhatsApp' : 'Puerto con Hambre · Locales en el mapa';
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', ruta === '/saikoon' ? '#E4252B' : '#fbfcfe');
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', ruta === '/saikoon' ? '#E4252B' : '#1aa09b');
   }, [ruta]);
 
   const pagina = ruta === '/saikoon' ? 'saikoon' : 'mapa';

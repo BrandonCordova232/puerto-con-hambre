@@ -28,7 +28,8 @@ Puerto con Hambre muestra en un mapa 3D de San Antonio los locales de comida aso
 
 ## Capabilities and Constraints
 - Mapa 3D de San Antonio (MapLibre con datos de OpenStreetMap y OpenFreeMap; terreno de Mapzen). La luz del mapa sigue la hora real o el modo que elija el vecino (Auto, Día, Tarde, Noche).
-- Por local: horario con estado abierto/cerrado, promo del día, carta, pedido por WhatsApp, llamar, cómo llegar (Google Maps o Waze), compartir con enlace directo (`#/?local=<id>`) y distancia desde la ubicación del vecino.
+- Por local: horario con estado abierto/cerrado, promo del día, carta, pedido por WhatsApp, llamar, cómo llegar (la ruta a pie y en auto dibujada en el mapa con sus minutos, calculada con el servidor de rutas de OpenStreetMap de FOSSGIS, con indicaciones paso a paso en español y un recorrido en vivo que sigue tu ubicación hasta el local; y Google Maps o Waze para navegar), compartir con enlace directo (`#/?local=<id>`) y distancia desde la ubicación del vecino.
+- Buscador de locales y de lugares de la ciudad (plaza, playa, puerto, paseo, cerro), sin importar las tildes. Opciones del mapa guardadas en el teléfono: mapa liviano para teléfonos lentos y nombres más grandes. El mapa se usa con teclado (ayuda al enfocarlo, / para buscar) y anuncia la ruta a los lectores de pantalla.
 - Página de pedidos de Saikoon (`#/saikoon`) con carrito y mensaje de WhatsApp al +56 9 9064 7526.
 - Aplicación web estática (Vite + React), pensada primero para el celular.
 - **Medios de pago de Saikoon** (confirmados el 6 de diciembre de 2026): el delivery se paga solo por transferencia (el local envía los datos por WhatsApp); al retirar en el local se acepta transferencia, efectivo o tarjeta. Efectivo y tarjeta son solo en el local.

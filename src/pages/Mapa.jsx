@@ -1,27 +1,30 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, animate, motion, useMotionValue, useTransform } from 'motion/react';
-import { Map as MapaGL, Marker, AttributionControl, setWorkerUrl } from 'maplibre-gl';
+import { Map as MapaGL, Marker, AttributionControl, ScaleControl, setWorkerUrl } from 'maplibre-gl';
 import urlWorker from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 import 'maplibre-gl/dist/maplibre-gl.css';
-import '@fontsource-variable/big-shoulders';
-import '@fontsource-variable/big-shoulders-stencil';
-import '@fontsource-variable/atkinson-hyperlegible-next';
+import '@fontsource/alfa-slab-one';
+import '@fontsource-variable/figtree';
 import {
   MagnifyingGlassIcon, XIcon, PlusIcon, MinusIcon, SunIcon, MoonIcon, SunHorizonIcon, CrosshairIcon,
   NavigationArrowIcon, MapPinIcon, PhoneIcon, ShareNetworkIcon, SignpostIcon, WhatsappLogoIcon, ClockIcon,
-  FlagPennantIcon, FishIcon, ShrimpIcon, PizzaIcon, HamburgerIcon, CoffeeIcon, StorefrontIcon,
-  TreeIcon, WavesIcon, AnchorSimpleIcon, MountainsIcon,
+  ChalkboardSimpleIcon, FishIcon, ShrimpIcon, PizzaIcon, HamburgerIcon, CoffeeIcon, StorefrontIcon,
+  TreeIcon, WavesIcon, AnchorSimpleIcon, MountainsIcon, PersonSimpleWalkIcon, CarProfileIcon,
+  ArrowUpIcon, ArrowUpLeftIcon, ArrowUpRightIcon, ArrowBendUpLeftIcon, ArrowBendUpRightIcon, ArrowUUpLeftIcon,
+  ArrowCounterClockwiseIcon, FlagCheckeredIcon, CornersOutIcon, CaretDownIcon, ListNumbersIcon,
 } from '@phosphor-icons/react';
-import { URL_ESTILO, COLOR_LOCAL, crearTransformador, aplicarAmbiente, ambientePara } from '../components/mapa/estilo.js';
+import { URL_ESTILO, COLOR_LOCAL, crearTransformador, aplicarAmbiente, ambientePara, agregarBotes, aplicarLiviano, escalarTextos } from '../components/mapa/estilo.js';
+import { dibujarRuta, borrarRuta, colorearRuta, resaltarTramo } from '../components/mapa/ruta.js';
 import { ciudad, locales, rubros, hitos, promoDelDia, red } from '../data/locales.js';
-import { Marca, BanderasIzadas } from '../components/mapa/Marca.jsx';
+import { Marca, BoteMeciendo } from '../components/mapa/Marca.jsx';
 import { useMedia } from '../lib/useMedia.js';
 import { posicionSol, SOL_FIJO } from '../lib/sol.js';
 import { ahoraChile, DIAS } from '../lib/dias.js';
 import { estadoHorario, resumenHorario } from '../lib/horario.js';
-import { distanciaKm, textoDistancia, puntoEnAnillo, distanciaABorde, agrandarAnillo, rectanguloEn } from '../lib/geo.js';
+import { distanciaKm, textoDistancia, rumboHacia, puntoEnAnillo, distanciaABorde, agrandarAnillo, rectanguloEn } from '../lib/geo.js';
 import { precio, plural } from '../lib/formato.js';
+import { pedirRuta, textoMinutos, textoLargo, textoPaso, clasePaso, avanceEn, puntoEn } from '../lib/rutas.js';
 import './mapa.css';
 
 setWorkerUrl(urlWorker);
@@ -56,8 +59,29 @@ const NOMBRE_MODO = { auto: 'hora real', dia: 'día', atardecer: 'atardecer', no
 const NOMBRE_FASE = { dia: 'de día', amanecer: 'amaneciendo', atardecer: 'atardeciendo', noche: 'de noche' };
 const ICONO_FASE = { dia: SunIcon, amanecer: SunHorizonIcon, atardecer: SunHorizonIcon, noche: MoonIcon };
 const ESTADO_PIN = { abierto: 'Abierto', pronto: 'Cierra pronto', cerrado: 'Cerrado' };
+// Cómo llegar: bajo este largo en línea recta la ruta parte a pie; más lejos, en auto.
+const KM_A_PIE = 1.5;
+const MODOS_RUTA = [
+  { id: 'pie', nombre: 'A pie', Icono: PersonSimpleWalkIcon, google: 'walking' },
+  { id: 'auto', nombre: 'En auto', Icono: CarProfileIcon, google: 'driving' },
+];
+const ICONO_PASO = {
+  salida: NavigationArrowIcon, llegada: FlagCheckeredIcon, rotonda: ArrowCounterClockwiseIcon, recto: ArrowUpIcon,
+  'leve-derecha': ArrowUpRightIcon, 'leve-izquierda': ArrowUpLeftIcon, derecha: ArrowBendUpRightIcon,
+  izquierda: ArrowBendUpLeftIcon, vuelta: ArrowUUpLeftIcon,
+};
+// Preferencias que se recuerdan en este teléfono o computador.
+const GUARDADO_OPCIONES = 'pch.opciones';
+const GUARDADO_MODO_RUTA = 'pch.modo-ruta';
+const leerGuardado = (clave, porDefecto) => {
+  try { return JSON.parse(localStorage.getItem(clave)) ?? porDefecto; } catch { return porDefecto; }
+};
+const guardar = (clave, valor) => { try { localStorage.setItem(clave, JSON.stringify(valor)); } catch { /* sin espacio o bloqueado */ } };
+const OPCIONES_INICIALES = { liviano: false, textosGrandes: false };
+// Búsqueda sin tildes ni mayúsculas: "llolleo" encuentra "Llolleo" y "bellamar" encuentra "Paseo Bellamar".
+const sinTildes = (t) => t.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
 // Color de la barra del navegador en el teléfono, igual a la barra superior de cada tema.
-const COLOR_BARRA = { claro: '#fbfcfe', oscuro: '#101a2e' };
+const COLOR_BARRA = { claro: '#1aa09b', oscuro: '#0c3c47' };
 
 const calcularAmbiente = (modo, fecha) => ambientePara(modo === 'auto' ? posicionSol(fecha, ciudad.centro) : SOL_FIJO[modo]);
 // La interfaz pasa a tema oscuro cuando el sol ya se puso en San Antonio.
@@ -86,6 +110,31 @@ export default function Mapa() {
   const [hojaAbierta, setHojaAbierta] = useState(false);
   const [yo, setYo] = useState(null);
   const [ubicando, setUbicando] = useState(false);
+  // Ruta hasta un local: { id, desde, modo, pie, auto }, donde pie y auto son
+  // { estado: 'cargando' | 'lista' | 'error', distancia, duracion, linea }.
+  // Sin ubicación todavía: { id, sinUbicacion: true }. Lejos de la ciudad: { id, lejos: km }.
+  const [ruta, setRuta] = useState(null);
+  const rutaRef = useRef(ruta);
+  rutaRef.current = ruta;
+  const controlRuta = useRef(null);
+  // Indicación elegida en la lista (su tramo se resalta en amarillo).
+  const [pasoActivo, setPasoActivo] = useState(null);
+  // Recorrido en curso: la cámara te sigue y la franja de arriba dice el próximo giro.
+  const [siguiendo, setSiguiendo] = useState(false);
+  const siguiendoRef = useRef(siguiendo);
+  siguiendoRef.current = siguiendo;
+  const [camaraSigue, setCamaraSigue] = useState(true);
+  const camaraSigueRef = useRef(camaraSigue);
+  camaraSigueRef.current = camaraSigue;
+  const [progreso, setProgreso] = useState(null);
+  const [opciones, setOpciones] = useState(() => ({ ...OPCIONES_INICIALES, ...leerGuardado(GUARDADO_OPCIONES, {}) }));
+  const opcionesRef = useRef(opciones);
+  opcionesRef.current = opciones;
+  // Texto para lectores de pantalla (rutas, giros, llegada), sin aviso visible.
+  const [anuncio, setAnuncio] = useState('');
+  const anunciar = useCallback((texto) => setAnuncio((a) => (a === texto ? `${texto}\u00a0` : texto)), []);
+  const [hitoDestacado, setHitoDestacado] = useState(null);
+  const buscarRef = useRef(null);
   const [aviso, setAviso] = useState(null);
   const [buscando, setBuscando] = useState(false);
   const [demora, setDemora] = useState(false);
@@ -133,11 +182,16 @@ export default function Mapa() {
   );
 
   const visibles = useMemo(() => {
-    const q = busqueda.trim().toLowerCase();
+    const q = sinTildes(busqueda.trim());
     return locales.filter((l) =>
       (filtro === 'Todos' || (filtro === PROMOS ? !!promoDelDia(l, dia) : l.rubro === filtro)) &&
-      (!q || `${l.nombre} ${l.rubro} ${l.sector ?? ''}`.toLowerCase().includes(q) || (l.id === 'saikoon' && 'sushi handroll tabla promo'.includes(q))));
+      (!q || sinTildes(`${l.nombre} ${l.rubro} ${l.sector ?? ''}`).includes(q) || (l.id === 'saikoon' && 'sushi handroll tabla promo'.includes(q))));
   }, [busqueda, filtro, dia]);
+  // Lugares conocidos de la ciudad: todos, o los que calzan con la búsqueda.
+  const lugares = useMemo(() => {
+    const q = sinTildes(busqueda.trim());
+    return q ? hitos.filter((h) => sinTildes(h.nombre).includes(q)) : hitos;
+  }, [busqueda]);
 
   const mostrarAviso = useCallback((texto) => setAviso({ texto, id: Date.now() }), []);
   useEffect(() => {
@@ -150,6 +204,28 @@ export default function Mapa() {
   const relleno = () => (escritorioRef.current
     ? { left: 56, top: 56, right: 96, bottom: 56 }
     : { top: 32, bottom: asomoRef.current + 64, left: 32, right: 72 });
+  // Para encuadrar una ruta: más margen arriba y a los lados, donde sobresale el bote del local.
+  const rellenoRuta = () => (escritorioRef.current
+    ? { top: 190, right: 150, bottom: 132, left: 130 }
+    : { top: 170, right: 104, bottom: asomoRef.current + 40, left: 104 });
+  // Durante el recorrido: arriba queda la franja con el próximo giro.
+  const rellenoSeguir = () => (escritorioRef.current
+    ? { top: 200, right: 110, bottom: 90, left: 70 }
+    : { top: 200, right: 72, bottom: asomoRef.current + 70, left: 40 });
+  // Encuadra unos puntos con un margen. El mapa guarda el margen del último vuelo (el de la hoja o
+  // el panel) y cameraForBounds lo suma al que se le pide: por eso se le pide solo la diferencia.
+  const encuadrar = (puntos, margen, { maxZoom, pitch, duration, bearing }) => {
+    const m = mapa.current;
+    if (!m) return;
+    const guardado = m.getPadding();
+    const extra = Object.fromEntries(['top', 'right', 'bottom', 'left'].map((k) => [k, Math.max(0, margen[k] - (guardado[k] ?? 0))]));
+    const lngs = puntos.map((p) => p[0]);
+    const lats = puntos.map((p) => p[1]);
+    const cam = m.cameraForBounds([[Math.min(...lngs), Math.min(...lats)], [Math.max(...lngs), Math.max(...lats)]], { padding: extra, bearing: bearing ?? m.getBearing(), maxZoom });
+    if (cam) m.flyTo({ ...cam, pitch: Math.min(m.getPitch(), pitch), duration });
+  };
+  // En el teléfono la cámara se inclina y se aleja un poco menos: así el mar de la caleta alcanza a verse.
+  const vista3D = () => (escritorioRef.current ? ciudad.vista3D : { ...ciudad.vista3D, ...ciudad.vista3DTelefono });
 
   // ---------- creación del mapa ----------
   useEffect(() => {
@@ -177,8 +253,15 @@ export default function Mapa() {
     }
     mapa.current = m;
     ambienteAplicado.current = `auto:${ambienteRef.current.clave}`;
-    if (import.meta.env.DEV) window.__mapa = m;
+    if (import.meta.env.DEV) { window.__mapa = m; window.__pch = { ruta: () => rutaRef.current }; }
     m.addControl(new AttributionControl({ compact: true }), 'bottom-right');
+    // La escala va abajo a la izquierda (en el teléfono, arriba a la izquierda: abajo está la hoja).
+    m.addControl(new ScaleControl({ maxWidth: 96, unit: 'metric' }), 'bottom-left');
+    // El lienzo del mapa se maneja con el teclado: su ayuda se lee al enfocarlo y se ve en pantalla.
+    m.getCanvas().setAttribute('aria-describedby', 'ayuda-mapa');
+    // Si mueves el mapa a mano durante un recorrido, la cámara deja de seguirte hasta que tocas "Centrar".
+    const soltarCamara = (e) => { if (e.originalEvent && siguiendoRef.current) setCamaraSigue(false); };
+    for (const evento of ['dragstart', 'zoomstart', 'rotatestart', 'pitchstart']) m.on(evento, soltarCamara);
     // En el teléfono los créditos parten plegados (botón "i"): abiertos tapan los controles.
     // Igual quedan escritos al final de la lista de locales.
     const plegarCreditos = () => {
@@ -235,6 +318,9 @@ export default function Mapa() {
     m.once('load', () => {
       setListo(true);
       plegarCreditos();
+      agregarBotes(m)
+        .then(() => { if (opcionesRef.current.liviano) aplicarLiviano(m, true); })
+        .catch((e) => console.warn('Botes de la caleta:', e));
       setZoom(m.getZoom());
       // Resplandor rojo en el suelo alrededor de cada local activo.
       m.addSource('locales-puntos', {
@@ -268,8 +354,8 @@ export default function Mapa() {
       }
       // Vuelo de entrada: de la vista de la ciudad a la vista 3D de Llolleo, con el local
       // en la parte del mapa que no tapan los controles ni la hoja. Solo la primera vez en la sesión.
-      if (yaVisto) m.jumpTo({ center: ciudad.centro, ...ciudad.vista3D, padding: relleno() });
-      else m.flyTo({ center: ciudad.centro, ...ciudad.vista3D, duration: 2000, curve: 1.25, padding: relleno() });
+      if (yaVisto) m.jumpTo({ center: ciudad.centro, ...vista3D(), padding: relleno() });
+      else m.flyTo({ center: ciudad.centro, ...vista3D(), duration: 2000, curve: 1.25, padding: relleno() });
     });
     return () => m.remove();
   }, []);
@@ -296,6 +382,66 @@ export default function Mapa() {
     marcadorYo.current = new Marker({ element: el }).setLngLat(yo).addTo(m);
   }, [yo]);
 
+  // La ruta elegida se dibuja desde tu punto hasta el local, y la cámara la encuadra entera.
+  const pasoRuta = ruta?.modo ? ruta[ruta.modo] : null;
+  const rutaLista = pasoRuta?.estado === 'lista' ? pasoRuta : null;
+  const tono = tonoMapa(ambiente);
+  const tonoRef = useRef(tono);
+  tonoRef.current = tono;
+  useEffect(() => {
+    const m = mapa.current;
+    if (!listo || !m) return undefined;
+    if (!rutaLista) { borrarRuta(m); return undefined; }
+    const { id, desde, modo: modoRuta } = rutaRef.current;
+    const destino = locales.find((l) => l.id === id).coords;
+    setPasoActivo(null);
+    // En pleno recorrido (ruta recalculada) la línea aparece de una y la cámara sigue contigo.
+    const detener = dibujarRuta(m, {
+      linea: rutaLista.linea, desde, hasta: destino, modo: modoRuta, tono: tonoRef.current,
+      animar: !siguiendoRef.current && !window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+    });
+    if (siguiendoRef.current) return detener;
+    // La cámara mira hacia el local desde tu punto: la ruta sube desde abajo de la pantalla y el bote
+    // del local, que crece hacia arriba, no la tapa.
+    encuadrar([desde, destino, ...rutaLista.linea], rellenoRuta(), { maxZoom: 16.8, pitch: 40, duration: 1600, bearing: rumboHacia(desde, destino) });
+    const nombre = locales.find((l) => l.id === id).nombre;
+    anunciar(`Ruta ${MODOS_RUTA.find((x) => x.id === modoRuta).nombre.toLowerCase()} hasta ${nombre}: ${textoMinutos(rutaLista.duracion)}, ${textoLargo(rutaLista.distancia)}. La ruta está dibujada en el mapa.`);
+    return detener;
+  }, [rutaLista, listo, anunciar]);
+
+  // La indicación elegida se resalta en amarillo sobre la ruta.
+  useEffect(() => {
+    const m = mapa.current;
+    if (!listo || !m) return;
+    resaltarTramo(m, pasoActivo != null ? rutaLista?.pasos?.[pasoActivo]?.linea : null);
+  }, [pasoActivo, rutaLista, listo]);
+
+  // Opciones del mapa: liviano y nombres más grandes. Se recuerdan para la próxima visita.
+  useEffect(() => {
+    guardar(GUARDADO_OPCIONES, opciones);
+    const m = mapa.current;
+    if (!listo || !m) return;
+    aplicarLiviano(m, opciones.liviano);
+    escalarTextos(m, opciones.textosGrandes ? 1.3 : 1);
+  }, [opciones, listo]);
+
+  // Atajo de teclado: "/" lleva al buscador desde cualquier parte de la página.
+  useEffect(() => {
+    const alTeclear = (e) => {
+      if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (e.target.closest?.('input, textarea, select, [contenteditable="true"]')) return;
+      e.preventDefault();
+      if (escritorioRef.current) buscarRef.current?.focus();
+      else setBuscando(true);
+    };
+    window.addEventListener('keydown', alTeclear);
+    return () => window.removeEventListener('keydown', alTeclear);
+  }, []);
+
+  useEffect(() => {
+    if (mapa.current && listo) colorearRuta(mapa.current, tono);
+  }, [tono, listo]);
+
   // ---------- acciones ----------
   const enfocar = (l) => {
     setSeleccion(l.id);
@@ -319,14 +465,14 @@ export default function Mapa() {
 
   const recentrar = () => {
     setSeleccion(null);
-    mapa.current?.flyTo({ center: ciudad.centro, ...ciudad.vista3D, duration: 2000, padding: relleno() });
+    mapa.current?.flyTo({ center: ciudad.centro, ...vista3D(), duration: 2000, padding: relleno() });
   };
 
   const alternar3D = () => {
     const m = mapa.current;
     if (!m) return;
     const a3D = m.getPitch() < 10;
-    m.easeTo({ pitch: a3D ? ciudad.vista3D.pitch : 0, bearing: a3D ? ciudad.vista3D.bearing : 0, duration: 1200 });
+    m.easeTo({ pitch: a3D ? vista3D().pitch : 0, bearing: a3D ? vista3D().bearing : 0, duration: 1200 });
     setEs3D(a3D);
   };
 
@@ -341,7 +487,8 @@ export default function Mapa() {
       : `Vista de ${NOMBRE_MODO[siguiente]}. Toca de nuevo para cambiar.`);
   };
 
-  const ubicarme = () => {
+  // Pide la ubicación del navegador y, si llega, sigue con `alObtener`.
+  const obtenerUbicacion = (alObtener) => {
     if (!('geolocation' in navigator) || !window.isSecureContext) {
       mostrarAviso('Tu ubicación funciona cuando la página está publicada con https.');
       return;
@@ -352,18 +499,7 @@ export default function Mapa() {
         setUbicando(false);
         const p = [pos.coords.longitude, pos.coords.latitude];
         setYo(p);
-        const cercano = activos.map((l) => ({ l, km: distanciaKm(p, l.coords) })).sort((a, b) => a.km - b.km)[0];
-        if (distanciaKm(p, ciudad.centro) > 30) {
-          mostrarAviso(`Estás ${textoDistancia(cercano.km)} de ${cercano.l.nombre}. Por ahora el mapa cubre ${ciudad.nombre}.`);
-          return;
-        }
-        mostrarAviso(`${cercano.l.nombre} está ${textoDistancia(cercano.km)} de ti.`);
-        const m = mapa.current;
-        if (!m) return;
-        const lngs = [p[0], cercano.l.coords[0]];
-        const lats = [p[1], cercano.l.coords[1]];
-        const cam = m.cameraForBounds([[Math.min(...lngs), Math.min(...lats)], [Math.max(...lngs), Math.max(...lats)]], { padding: relleno(), bearing: m.getBearing(), maxZoom: 16.4 });
-        if (cam) m.flyTo({ ...cam, pitch: Math.min(m.getPitch(), 50), duration: 1800 });
+        alObtener(p);
       },
       (err) => {
         setUbicando(false);
@@ -374,6 +510,225 @@ export default function Mapa() {
       { enableHighAccuracy: true, timeout: 12000, maximumAge: 60000 },
     );
   };
+
+  // Calcula la ruta a pie y en auto (primero la que corresponde a la distancia) y la dibuja.
+  // Con `mantener` (te saliste de la ruta en pleno recorrido) se conserva el modo y el recorrido sigue.
+  const calcularRuta = (l, p, { mantener = false } = {}) => {
+    controlRuta.current?.abort();
+    const km = distanciaKm(p, l.coords);
+    if (!mantener) setSiguiendo(false);
+    if (distanciaKm(p, ciudad.centro) > 30) { setRuta({ id: l.id, lejos: km }); return; }
+    const control = new AbortController();
+    controlRuta.current = control;
+    // El modo que elegiste la última vez manda (a pie, solo si no queda muy lejos); si no, la distancia.
+    const preferido = leerGuardado(GUARDADO_MODO_RUTA, null);
+    const primero = mantener && rutaRef.current?.modo ? rutaRef.current.modo
+      : preferido === 'auto' || (preferido === 'pie' && km < 5) ? preferido
+        : km < KM_A_PIE ? 'pie' : 'auto';
+    setRuta({ id: l.id, desde: p, modo: primero, pie: { estado: 'cargando' }, auto: { estado: 'cargando' } });
+    // En el teléfono la hoja baja para que se vea la ruta; los minutos quedan en la fila de abajo.
+    if (!mantener && !escritorioRef.current) setHojaAbierta(false);
+    (async () => {
+      for (const modoRuta of [primero, primero === 'pie' ? 'auto' : 'pie']) {
+        let paso;
+        try {
+          paso = { estado: 'lista', ...(await pedirRuta(modoRuta, p, l.coords, control.signal)) };
+        } catch (e) {
+          if (e?.name === 'AbortError') return;
+          console.warn('Ruta:', e);
+          paso = { estado: 'error' };
+        }
+        if (control.signal.aborted) return;
+        setRuta((a) => {
+          if (a?.id !== l.id || a.desde !== p) return a;
+          const nueva = { ...a, [modoRuta]: paso };
+          // Si la ruta elegida no salió y la otra sí, se muestra la otra.
+          const otra = nueva.modo === 'pie' ? 'auto' : 'pie';
+          if (nueva[nueva.modo].estado === 'error' && nueva[otra].estado === 'lista') nueva.modo = otra;
+          return nueva;
+        });
+      }
+    })();
+  };
+
+  const abrirRuta = (l) => {
+    setSeleccion(l.id);
+    if (yo) calcularRuta(l, yo);
+    else setRuta({ id: l.id, sinUbicacion: true });
+  };
+  const cerrarRuta = () => {
+    controlRuta.current?.abort();
+    setSiguiendo(false);
+    setRuta(null);
+  };
+  const elegirModoRuta = (modoRuta) => {
+    guardar(GUARDADO_MODO_RUTA, modoRuta);
+    setRuta((a) => (a?.modo ? { ...a, modo: modoRuta } : a));
+  };
+
+  const localDeRuta = () => rutaRef.current && locales.find((l) => l.id === rutaRef.current.id);
+  const verRutaCompleta = () => {
+    const r = rutaRef.current;
+    const paso = r?.modo && r[r.modo];
+    if (paso?.estado !== 'lista') return;
+    setPasoActivo(null);
+    if (!escritorioRef.current) setHojaAbierta(false);
+    const destino = localDeRuta().coords;
+    encuadrar([r.desde, destino, ...paso.linea], rellenoRuta(), { maxZoom: 16.8, pitch: 40, duration: 1400, bearing: rumboHacia(r.desde, destino) });
+  };
+  // Tocar una indicación lleva la cámara a ese tramo, mirando hacia donde se avanza.
+  const irAPaso = (i) => {
+    const r = rutaRef.current;
+    const tramo = r?.modo && r[r.modo]?.pasos?.[i];
+    if (!tramo) return;
+    setPasoActivo(i);
+    if (!escritorioRef.current) setHojaAbierta(false);
+    if (tramo.tipo === 'llegada') {
+      mapa.current?.flyTo({ center: tramo.punto, zoom: 17.6, pitch: 60, duration: 1400, padding: rellenoRuta() });
+      return;
+    }
+    encuadrar(tramo.linea, rellenoRuta(), { maxZoom: 17.6, pitch: 50, duration: 1400, bearing: tramo.rumbo });
+  };
+
+  // ---------- recorrido ----------
+  // Cada posición nueva: dónde vas en la ruta, cuánto queda y cuál es el próximo giro.
+  const fueraDeRuta = useRef({ veces: 0, ultima: 0 });
+  const ultimoAnunciado = useRef(null);
+  const alMoverse = (p, precision = 0) => {
+    const r = rutaRef.current;
+    const paso = r?.modo && r[r.modo];
+    const local = localDeRuta();
+    if (paso?.estado !== 'lista' || !local) return;
+    const { recorrido, desvio } = avanceEn(paso.linea, paso.acumulado, p);
+    const total = paso.acumulado.at(-1);
+    const restante = Math.max(0, total - recorrido);
+    if (distanciaKm(p, local.coords) * 1000 < 35 || restante < 20) {
+      // Al llegar se guarda la ruta y la cámara muestra el local, con su carta a mano.
+      setProgreso(null);
+      cerrarRuta();
+      mostrarAviso(`Llegaste a ${local.nombre}.`);
+      anunciar(`Llegaste a ${local.nombre}.`);
+      mapa.current?.flyTo({ center: local.coords, zoom: 17.4, pitch: 55, duration: 1400, padding: relleno() });
+      return;
+    }
+    // Lejos de la línea dos veces seguidas (y con buena señal): se calcula otra ruta desde ahí.
+    const f = fueraDeRuta.current;
+    if (desvio > (r.modo === 'pie' ? 45 : 70) && precision < 60) {
+      f.veces += 1;
+      if (f.veces >= 2 && Date.now() - f.ultima > 20000) {
+        f.veces = 0;
+        f.ultima = Date.now();
+        anunciar('Te saliste de la ruta. Calculando otra desde donde estás.');
+        calcularRuta(local, p, { mantener: true });
+        return;
+      }
+    } else f.veces = 0;
+    const siguiente = paso.pasos.findIndex((t) => t.inicio > recorrido + 8);
+    const hasta = siguiente >= 0 ? paso.pasos[siguiente].inicio - recorrido : restante;
+    setProgreso({ restante, segundos: (paso.duracion * restante) / total, siguiente, hasta });
+    if (siguiente >= 0 && ultimoAnunciado.current !== `${r.modo}:${siguiente}`) {
+      ultimoAnunciado.current = `${r.modo}:${siguiente}`;
+      anunciar(`En ${textoLargo(hasta)}, ${textoPaso(paso.pasos[siguiente], local.nombre).toLowerCase()}.`);
+    }
+    const m = mapa.current;
+    if (camaraSigueRef.current && m) {
+      const adelante = puntoEn(paso.linea, paso.acumulado, recorrido + 40);
+      const rumboCamara = distanciaKm(p, adelante) > 0.005 ? rumboHacia(p, adelante) : m.getBearing();
+      m.easeTo({ center: p, bearing: rumboCamara, zoom: r.modo === 'pie' ? 17.2 : 16.3, pitch: 55, duration: 900, padding: rellenoSeguir() });
+    }
+  };
+  const alMoverseRef = useRef(alMoverse);
+  alMoverseRef.current = alMoverse;
+
+  useEffect(() => {
+    if (!siguiendo) return undefined;
+    // La pantalla no se apaga mientras vas camino al local (si el navegador lo permite).
+    let pantalla = null;
+    const mantenerPantalla = async () => {
+      try { pantalla = await navigator.wakeLock?.request('screen'); } catch { /* sin permiso o sin soporte */ }
+    };
+    const alVolver = () => { if (document.visibilityState === 'visible') mantenerPantalla(); };
+    mantenerPantalla();
+    document.addEventListener('visibilitychange', alVolver);
+    const vigia = navigator.geolocation.watchPosition(
+      (pos) => {
+        const p = [pos.coords.longitude, pos.coords.latitude];
+        setYo(p);
+        alMoverseRef.current(p, pos.coords.accuracy ?? 0);
+      },
+      (err) => {
+        if (err.code !== 1) return;
+        setSiguiendo(false);
+        mostrarAviso('Activa el permiso de ubicación del navegador para seguir el recorrido.');
+      },
+      { enableHighAccuracy: true, maximumAge: 3000, timeout: 20000 },
+    );
+    return () => {
+      navigator.geolocation.clearWatch(vigia);
+      document.removeEventListener('visibilitychange', alVolver);
+      pantalla?.release?.().catch(() => {});
+    };
+  }, [siguiendo, mostrarAviso]);
+
+  const empezarRecorrido = () => {
+    const r = rutaRef.current;
+    if (!r?.modo || r[r.modo]?.estado !== 'lista') return;
+    if (!('geolocation' in navigator) || !window.isSecureContext) {
+      mostrarAviso('Tu ubicación funciona cuando la página está publicada con https.');
+      return;
+    }
+    fueraDeRuta.current = { veces: 0, ultima: 0 };
+    ultimoAnunciado.current = null;
+    setPasoActivo(null);
+    setCamaraSigue(true);
+    setSiguiendo(true);
+    if (!escritorioRef.current) setHojaAbierta(false);
+    alMoverse(yo ?? r.desde);
+  };
+  const terminarRecorrido = () => {
+    setSiguiendo(false);
+    setProgreso(null);
+    anunciar('Recorrido terminado. La ruta sigue en el mapa.');
+    verRutaCompleta();
+  };
+  const centrarRecorrido = () => {
+    setCamaraSigue(true);
+    if (yo) alMoverse(yo);
+  };
+
+  // ---------- lugares ----------
+  const irALugar = (h) => {
+    setHojaAbierta(false);
+    setHitoDestacado(h.id);
+    anunciar(`${h.nombre} en el mapa.`);
+    // Se acerca lo justo para que el nombre del lugar siga a la vista cuando se apague la marca.
+    mapa.current?.flyTo({ center: h.coords, zoom: Math.max(16.2, ZOOM_HITO[h.id] ?? 0), pitch: 55, bearing: mapa.current.getBearing(), duration: 1800, padding: relleno() });
+  };
+  useEffect(() => {
+    if (!hitoDestacado) return undefined;
+    const t = setTimeout(() => setHitoDestacado(null), 4200);
+    return () => clearTimeout(t);
+  }, [hitoDestacado]);
+  // Enter en el buscador: va al primer local que calza o, si no hay, al primer lugar.
+  const irAlPrimerResultado = () => {
+    const local = visibles.find((l) => l.estado === 'activo');
+    if (local) { enfocar(local); return; }
+    if (lugares.length > 0 && busqueda.trim()) irALugar(lugares[0]);
+  };
+  const rutaDesdeAqui = (l) => obtenerUbicacion((p) => calcularRuta(l, p));
+
+  const ubicarme = () => obtenerUbicacion((p) => {
+    // Con una ruta abierta, se vuelve a calcular desde el punto nuevo.
+    const abierta = rutaRef.current && locales.find((l) => l.id === rutaRef.current.id);
+    if (abierta) { calcularRuta(abierta, p); return; }
+    const cercano = activos.map((l) => ({ l, km: distanciaKm(p, l.coords) })).sort((a, b) => a.km - b.km)[0];
+    if (distanciaKm(p, ciudad.centro) > 30) {
+      mostrarAviso(`Estás ${textoDistancia(cercano.km)} de ${cercano.l.nombre}. Por ahora el mapa cubre ${ciudad.nombre}.`);
+      return;
+    }
+    mostrarAviso(`${cercano.l.nombre} está ${textoDistancia(cercano.km)} de ti.`);
+    encuadrar([p, cercano.l.coords], rellenoRuta(), { maxZoom: 16.4, pitch: 50, duration: 1800 });
+  });
 
   const compartir = async (l) => {
     const url = `${window.location.origin}${window.location.pathname}#/?local=${l.id}`;
@@ -410,12 +765,27 @@ export default function Mapa() {
       onEnfocar={enfocar}
       onIr={irALocal}
       onCompartir={compartir}
+      ruta={ruta}
+      ubicando={ubicando}
+      onRuta={(l) => (ruta?.id === l.id ? cerrarRuta() : abrirRuta(l))}
+      onCerrarRuta={cerrarRuta}
+      onModoRuta={elegirModoRuta}
+      onRutaDesdeAqui={rutaDesdeAqui}
+      pasoActivo={pasoActivo}
+      onPaso={irAPaso}
+      onVerRuta={verRutaCompleta}
+      lugares={lugares}
+      buscandoTexto={busqueda.trim() !== ''}
+      onLugar={irALugar}
+      opciones={opciones}
+      onOpciones={(cambio) => setOpciones((o) => ({ ...o, ...cambio }))}
     />
   );
 
   return (
     <div
-      className={`pch ${listo ? 'pch--listo' : ''}`} data-tema={tema} data-mapa={tonoMapa(ambiente)} data-fase={ambiente.fase}
+      className={`pch ${listo ? 'pch--listo' : ''} ${siguiendo ? 'pch--siguiendo' : ''}`} data-tema={tema} data-mapa={tono} data-fase={ambiente.fase}
+      data-textos={opciones.textosGrandes ? 'grandes' : undefined}
       style={escritorio ? undefined : { '--asomo': `${asomo}px` }}
     >
       {/* El enlace no cambia el hash: la app usa el hash para sus rutas. */}
@@ -435,11 +805,15 @@ export default function Mapa() {
         {buscadorVisible ? (
           <label className="buscar">
             <MagnifyingGlassIcon size={20} aria-hidden="true" />
-            <span className="sr-only">Buscar locales</span>
+            <span className="sr-only">Buscar locales y lugares</span>
             <input
-              type="search" value={busqueda} onChange={(e) => setBusqueda(e.target.value)}
-              onKeyDown={(e) => { if (e.key === 'Escape') cerrarBuscador(); }}
-              placeholder="Busca sushi, pizza, café…" autoComplete="off" enterKeyHint="search"
+              ref={buscarRef} type="search" value={busqueda} onChange={(e) => setBusqueda(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Escape') cerrarBuscador();
+                if (e.key === 'Enter') { e.preventDefault(); irAlPrimerResultado(); }
+              }}
+              aria-keyshortcuts="/"
+              placeholder="Busca sushi, pizza, un lugar…" autoComplete="off" enterKeyHint="go"
               autoFocus={!escritorio && buscando}
             />
             {(busqueda || !escritorio) && (
@@ -459,13 +833,13 @@ export default function Mapa() {
         )}
         <div className="filtros" role="toolbar" aria-label="Filtrar locales">
           {FILTROS.map((r) => {
-            const Ico = r === PROMOS ? FlagPennantIcon : ICONO_RUBRO[r];
+            const Ico = r === PROMOS ? ChalkboardSimpleIcon : ICONO_RUBRO[r];
             return (
               <button
                 key={r} type="button" aria-pressed={filtro === r} onClick={() => setFiltro(r)}
                 className={`filtro ${r === PROMOS ? 'filtro--promo' : ''}`}
               >
-                {Ico && <Ico size={18} weight={r === PROMOS ? 'fill' : 'regular'} aria-hidden="true" />}{r}
+                {Ico && <Ico size={18} weight={r === PROMOS ? 'bold' : 'regular'} aria-hidden="true" />}{r}
               </button>
             );
           })}
@@ -477,6 +851,10 @@ export default function Mapa() {
 
         <div className="zona-mapa">
           <div ref={contenedor} className="lienzo" role="region" aria-label={`Mapa 3D de ${ciudad.nombre} con los locales de Puerto con Hambre`} />
+          {/* Se ve al llegar al mapa con el teclado (y el lector de pantalla la lee al enfocarlo). */}
+          <p id="ayuda-mapa" className="ayuda-teclado">
+            Flechas para mover el mapa, + y − para acercar, Mayús con flechas para girar e inclinar. Con / vas al buscador.
+          </p>
 
           {Object.entries(elementos).map(([id, el]) => {
             const l = locales.find((x) => x.id === id);
@@ -491,7 +869,7 @@ export default function Mapa() {
           })}
           {Object.entries(elementosHitos).map(([id, el]) => {
             const h = hitos.find((x) => x.id === id);
-            return createPortal(<Hito hito={h} oculto={zoom < (ZOOM_HITO[id] ?? 0)} />, el, id);
+            return createPortal(<Hito hito={h} oculto={zoom < (ZOOM_HITO[id] ?? 0) && hitoDestacado !== id} destacado={hitoDestacado === id} />, el, id);
           })}
 
           {/* Controles de cámara */}
@@ -523,6 +901,20 @@ export default function Mapa() {
             </div>
           </div>
 
+          {/* Recorrido: arriba el próximo giro; abajo, el botón para empezarlo. */}
+          {rutaLista && !siguiendo && (
+            <button type="button" className="empezar" onClick={empezarRecorrido}>
+              <NavigationArrowIcon size={20} weight="fill" aria-hidden="true" />
+              <span>Empezar<span className="empezar__mas"> recorrido</span></span>
+            </button>
+          )}
+          <div className="arriba">
+            {siguiendo && rutaLista && (
+              <Navegacion
+                local={locales.find((l) => l.id === ruta.id)} paso={rutaLista} progreso={progreso}
+                camaraSigue={camaraSigue} onCentrar={centrarRecorrido} onTerminar={terminarRecorrido}
+              />
+            )}
           {/* Avisos cortos (ubicación, enlace copiado, luz del mapa) */}
           <div className="avisos" role="status" aria-live="polite">
             <AnimatePresence>
@@ -537,17 +929,19 @@ export default function Mapa() {
               )}
             </AnimatePresence>
           </div>
+          </div>
+          <div className="sr-only" role="status" aria-live="polite">{anuncio}</div>
         </div>
 
         {!escritorio && panel}
       </main>
 
-      {/* Pantalla de carga: se izan las banderas de la marca. Si tarda demasiado, ofrece salidas. */}
+      {/* Pantalla de carga: llega el bote de la marca. Si tarda demasiado, ofrece salidas. */}
       <AnimatePresence>
         {!listo && !fallo && (
           <motion.div className="cargando" exit={{ opacity: 0 }} transition={{ duration: 0.45, delay: 0.15 }}>
             <div className="cargando__in">
-              <BanderasIzadas />
+              <BoteMeciendo />
               <div role="status" aria-live="polite">
                 <p className="cargando__marca">Puerto con Hambre</p>
                 {demora ? (
@@ -572,7 +966,7 @@ export default function Mapa() {
       {fallo && (
         <div className="cargando">
           <div className="cargando__in">
-            <BanderasIzadas />
+            <BoteMeciendo />
             <div>
               <p className="cargando__marca">Puerto con Hambre</p>
               <SinMapa texto="Este dispositivo no pudo abrir el mapa 3D, pero igual puedes pedir." />
@@ -673,27 +1067,37 @@ function Pin({ local, indice, activo, atenuado, promo, estado, onClick }) {
       onClick={(e) => { e.stopPropagation(); onClick(); }}
       aria-label={etiqueta}
     >
-      <span className="pin__fila" aria-hidden="true">
-        <span className="pin__tag">
-          <img className="pin__logo" src={local.logo} alt="" width="34" height="34" />
+      {/* El local es un bote de la caleta: el nombre va en la tabla de proa, sobre el casco. */}
+      <span className="pin__bote" aria-hidden="true">
+        <span className="pin__tabla">
+          <img className="pin__logo" src={local.logo} alt="" width="30" height="30" />
           <span className="pin__txt">
             <strong>{local.nombre}</strong>
             {/* Cerrado, el pin dice cuándo abre: "Cerrado · abre 12:00". */}
             {estado && <small><i className={`punto punto--${estado.estado}`} />{cerrado ? estado.corto : ESTADO_PIN[estado.estado]}</small>}
           </span>
         </span>
-        {promo && <span className="pin__precio">{precio(promo.precio)}</span>}
+        <span className="pin__casco" />
       </span>
-      <span className="pin__aguja" aria-hidden="true" />
-      <span className="pin__base" aria-hidden="true" />
+      {/* La promo de hoy cuelga del bote como la pizarra de una picada. */}
+      {promo && (
+        <span className="pin__colgante" aria-hidden="true">
+          <span className="pin__pizarra">
+            <span className="pin__hoy">Hoy</span>
+            <span className="pin__precio">{precio(promo.precio)}</span>
+          </span>
+        </span>
+      )}
+      <span className="pin__mastil" aria-hidden="true" />
+      <span className="pin__boya" aria-hidden="true" />
     </button>
   );
 }
 
-function Hito({ hito, oculto }) {
+function Hito({ hito, oculto, destacado }) {
   const Ico = ICONO_HITO[hito.tipo] ?? MapPinIcon;
   return (
-    <span className={`hito ${oculto ? 'hito--oculto' : ''}`} aria-hidden="true">
+    <span className={`hito ${oculto ? 'hito--oculto' : ''} ${destacado ? 'hito--destacado' : ''}`} aria-hidden="true">
       <Ico size={14} weight="bold" />{hito.nombre}
     </span>
   );
@@ -707,7 +1111,7 @@ function Estado({ estado, corto = false }) {
 // ---------- Panel / hoja de locales ----------
 const MUELLE_HOJA = { type: 'spring', damping: 32, stiffness: 300 };
 
-function PanelLocales({ escritorio, abierta, setAbierta, visibles, seleccion, elegido, dia, estados, distancias, filtrado, modo, onModo, onAsomo, onLimpiar, onEnfocar, onIr, onCompartir }) {
+function PanelLocales({ escritorio, abierta, setAbierta, visibles, seleccion, elegido, dia, estados, distancias, filtrado, modo, onModo, onAsomo, onLimpiar, onEnfocar, onIr, onCompartir, ruta, ubicando, onRuta, onCerrarRuta, onModoRuta, onRutaDesdeAqui, pasoActivo, onPaso, onVerRuta, lugares, buscandoTexto, onLugar, opciones, onOpciones }) {
   const hojaRef = useRef(null);
   const filaRef = useRef(null);
   const y = useMotionValue(0);
@@ -772,6 +1176,9 @@ function PanelLocales({ escritorio, abierta, setAbierta, visibles, seleccion, el
           key={l.id} local={l} compacta={destacado?.id === l.id} seleccionado={seleccion === l.id} dia={dia}
           estado={estados[l.id]} promo={promoDelDia(l, dia)} distancia={distancias[l.id]}
           onEnfocar={() => onEnfocar(l)} onIr={() => onIr(l)} onIrPromo={() => onIr(l, 'promo')} onCompartir={() => onCompartir(l)}
+          ruta={ruta?.id === l.id ? ruta : null} ubicando={ubicando}
+          onRuta={() => onRuta(l)} onModoRuta={onModoRuta} onRutaDesdeAqui={() => onRutaDesdeAqui(l)}
+          pasoActivo={pasoActivo} onPaso={onPaso} onVerRuta={onVerRuta}
         />
       ))}
 
@@ -783,6 +1190,24 @@ function PanelLocales({ escritorio, abierta, setAbierta, visibles, seleccion, el
       )}
       {filtrado && activosVisibles.length > 0 && (
         <button type="button" className="enlace" onClick={onLimpiar}>Quitar filtros</button>
+      )}
+
+      {lugares.length > 0 && (
+        <section className="lugares" aria-labelledby="titulo-lugares">
+          <h2 id="titulo-lugares" className="pronto__titulo">{buscandoTexto ? 'Lugares que calzan' : `Lugares de ${ciudad.nombre}`}</h2>
+          <ul className="lugares__lista">
+            {lugares.map((h) => {
+              const Ico = ICONO_HITO[h.tipo] ?? MapPinIcon;
+              return (
+                <li key={h.id}>
+                  <button type="button" className="lugar" onClick={() => onLugar(h)} aria-label={`Ver ${h.nombre} en el mapa`}>
+                    <Ico size={18} weight="bold" aria-hidden="true" />{h.nombre}
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
       )}
 
       {pronto.length > 0 && (
@@ -805,7 +1230,8 @@ function PanelLocales({ escritorio, abierta, setAbierta, visibles, seleccion, el
 
       <Sumate />
       {!escritorio && <LuzMapa modo={modo} onModo={onModo} />}
-      <p className="panel__pie">Mapa: © OpenStreetMap, OpenFreeMap y Mapzen.</p>
+      <OpcionesMapa opciones={opciones} onCambiar={onOpciones} />
+      <p className="panel__pie">Mapa: © OpenStreetMap, OpenFreeMap y Mapzen. Rutas: FOSSGIS.</p>
     </>
   );
 
@@ -844,6 +1270,7 @@ function PanelLocales({ escritorio, abierta, setAbierta, visibles, seleccion, el
           local={destacado} estado={destacado && estados[destacado.id]} distancia={destacado && distancias[destacado.id]}
           promo={destacado && promoDelDia(destacado, dia)} dia={dia} abierta={abierta}
           onAbrir={() => setAbierta(!abierta)} onIr={onIr}
+          ruta={destacado && ruta?.id === destacado.id && ruta.modo ? ruta : null} onModoRuta={onModoRuta} onCerrarRuta={onCerrarRuta}
         />
       </div>
       {/* Abierta, la lista se desplaza sin arrastrar la hoja: se baja desde el asa o la fila de arriba. */}
@@ -859,7 +1286,7 @@ function PanelLocales({ escritorio, abierta, setAbierta, visibles, seleccion, el
 }
 
 /** Fila de la hoja cerrada: el local, su estado y la promo de hoy, a un toque de la carta. */
-function FilaDestacada({ local, estado, distancia, promo, dia, abierta, onAbrir, onIr }) {
+function FilaDestacada({ local, estado, distancia, promo, dia, abierta, onAbrir, onIr, ruta, onModoRuta, onCerrarRuta }) {
   if (!local) return null;
   const pronto = local.estado === 'pronto';
   const Ico = ICONO_RUBRO[local.rubro] ?? StorefrontIcon;
@@ -886,11 +1313,19 @@ function FilaDestacada({ local, estado, distancia, promo, dia, abierta, onAbrir,
           </button>
           {!pronto && <button type="button" className="btn btn--primario btn--chico" onClick={() => onIr(local)}>Ver carta</button>}
         </div>
-        {promo && (
+        {/* Con una ruta abierta, la fila muestra los minutos en vez de la promo (la promo sigue en el pin). */}
+        {ruta ? (
+          <div className="ruta-fila">
+            <ModosRuta ruta={ruta} compacto onModo={onModoRuta} nombre={local.nombre} />
+            <button type="button" className="ruta-fila__cerrar" onClick={onCerrarRuta} aria-label="Quitar la ruta del mapa" title="Quitar la ruta">
+              <XIcon size={20} weight="bold" aria-hidden="true" />
+            </button>
+          </div>
+        ) : promo && (
           <button type="button" className="promo promo--chica" onClick={() => onIr(local, 'promo')}>
             <span className="promo__txt">
-              <small>Promo del {DIAS[dia].toLowerCase()}</small>
               <strong>{promo.corto ?? promo.nombre}</strong>
+              <small>Promo del {DIAS[dia].toLowerCase()}</small>
             </span>
             <span className="promo__precio">{precio(promo.precio)}</span>
           </button>
@@ -901,9 +1336,7 @@ function FilaDestacada({ local, estado, distancia, promo, dia, abierta, onAbrir,
 }
 
 /** Ficha del local. "Compacta" en el teléfono: la fila de arriba ya muestra nombre, estado y promo. */
-function TarjetaLocal({ local, compacta, seleccionado, dia, estado, promo, distancia, onEnfocar, onIr, onIrPromo, onCompartir }) {
-  const [rutas, setRutas] = useState(false);
-  const [lng, lat] = local.coords;
+function TarjetaLocal({ local, compacta, seleccionado, dia, estado, promo, distancia, onEnfocar, onIr, onIrPromo, onCompartir, ruta, ubicando, onRuta, onModoRuta, onRutaDesdeAqui, pasoActivo, onPaso, onVerRuta }) {
   const horario = resumenHorario(local.horario);
   const saludo = encodeURIComponent(`Hola ${local.nombre}, los encontré en Puerto con Hambre.`);
   const idNombre = `local-${local.id}`;
@@ -939,8 +1372,8 @@ function TarjetaLocal({ local, compacta, seleccionado, dia, estado, promo, dista
           {promo && (
             <button type="button" className="promo" onClick={onIrPromo}>
               <span className="promo__txt">
-                <small>Promo del {DIAS[dia].toLowerCase()}</small>
                 <strong>{promo.corto ?? promo.nombre}</strong>
+                <small>Promo del {DIAS[dia].toLowerCase()}</small>
               </span>
               <span className="promo__precio">{precio(promo.precio)}</span>
             </button>
@@ -955,7 +1388,7 @@ function TarjetaLocal({ local, compacta, seleccionado, dia, estado, promo, dista
 
       <div className="acciones-zona">
         <div className="acciones">
-          <button type="button" className={`accion ${rutas ? 'accion--on' : ''}`} onClick={() => setRutas(!rutas)} aria-expanded={rutas} aria-label={`Cómo llegar a ${local.nombre}`}>
+          <button type="button" className={`accion ${ruta ? 'accion--on' : ''}`} onClick={onRuta} aria-expanded={!!ruta} aria-controls={`ruta-${local.id}`} aria-label={`Cómo llegar a ${local.nombre}`}>
             <SignpostIcon size={22} aria-hidden="true" />Llegar
           </button>
           <a className="accion" href={`tel:${local.telefono}`} aria-label={`Llamar a ${local.nombre} al ${local.telefonoTexto}`}>
@@ -969,12 +1402,12 @@ function TarjetaLocal({ local, compacta, seleccionado, dia, estado, promo, dista
           </button>
         </div>
         <AnimatePresence initial={false}>
-          {rutas && (
-            <motion.div key="rutas" className="rutas" initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.2, ease: [0.23, 1, 0.32, 1] }}>
-              <div className="rutas__in">
-                <a href={`https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`} target="_blank" rel="noopener noreferrer" aria-label="Ir con Google Maps">Google Maps</a>
-                <a href={`https://waze.com/ul?ll=${lat},${lng}&navigate=yes`} target="_blank" rel="noopener noreferrer" aria-label="Ir con Waze">Waze</a>
-              </div>
+          {ruta && (
+            <motion.div key="rutas" id={`ruta-${local.id}`} className="rutas" initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.2, ease: [0.23, 1, 0.32, 1] }}>
+              <PanelRuta
+                local={local} ruta={ruta} ubicando={ubicando} conModos={!compacta} onModo={onModoRuta} onDesdeAqui={onRutaDesdeAqui}
+                pasoActivo={pasoActivo} onPaso={onPaso} onVerRuta={onVerRuta}
+              />
             </motion.div>
           )}
         </AnimatePresence>
@@ -1000,6 +1433,164 @@ function TarjetaLocal({ local, compacta, seleccionado, dia, estado, promo, dista
 }
 
 /** Para los dueños de locales de San Antonio: cómo funciona y cómo sumarse. */
+/** Cómo llegar: los minutos a pie y en auto (la elegida se dibuja en el mapa) y las apps para navegar. */
+function PanelRuta({ local, ruta, ubicando, conModos, onModo, onDesdeAqui, pasoActivo, onPaso, onVerRuta }) {
+  const [verPasos, setVerPasos] = useState(false);
+  const idPasos = useId();
+  const elegida = ruta.modo && ruta[ruta.modo]?.estado === 'lista' ? ruta[ruta.modo] : null;
+  const [lng, lat] = local.coords;
+  const modoGoogle = MODOS_RUTA.find((m) => m.id === ruta.modo)?.google;
+  const google = `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}${modoGoogle ? `&travelmode=${modoGoogle}` : ''}`;
+  const fallidas = ruta.modo ? MODOS_RUTA.filter((m) => ruta[m.id].estado === 'error') : [];
+  return (
+    <div className="ruta">
+      {ruta.sinUbicacion && (
+        <div className="ruta__permiso">
+          <button type="button" className="btn btn--secundario btn--ancho" onClick={onDesdeAqui} aria-busy={ubicando} disabled={ubicando}>
+            <NavigationArrowIcon size={20} weight="bold" className={ubicando ? 'girando' : undefined} aria-hidden="true" />
+            {ubicando ? 'Buscando dónde estás' : 'Ver la ruta desde donde estoy'}
+          </button>
+          <p className="ruta__nota">Tu ubicación se envía al servicio de rutas de OpenStreetMap solo para calcular el camino.</p>
+        </div>
+      )}
+      {ruta.lejos != null && (
+        <p className="ruta__nota ruta__nota--lejos">Estás {textoDistancia(ruta.lejos)} de {local.nombre}. Para un viaje tan largo, usa Google Maps o Waze.</p>
+      )}
+      {ruta.modo && (
+        <>
+          {/* En el teléfono los minutos ya están en la fila de arriba de la hoja. */}
+          {conModos && <ModosRuta ruta={ruta} onModo={onModo} nombre={local.nombre} />}
+          {fallidas.length === 2 ? (
+            <p className="ruta__nota ruta__nota--error" role="alert">No pudimos calcular la ruta. Puedes llegar con Google Maps o Waze.</p>
+          ) : (
+            <p className="ruta__nota">
+              Calculada con OpenStreetMap. {fallidas.length === 1 ? `No pudimos calcular la ruta ${fallidas[0].nombre.toLowerCase()}.` : 'En auto no cuenta el tráfico.'}
+            </p>
+          )}
+        </>
+      )}
+      {elegida?.pasos?.length > 0 && (
+        <div className="indicaciones">
+          <div className="indicaciones__cabeza">
+            <button type="button" className="indicaciones__abrir" onClick={() => setVerPasos(!verPasos)} aria-expanded={verPasos} aria-controls={idPasos}>
+              <ListNumbersIcon size={20} weight="bold" aria-hidden="true" />
+              {verPasos ? 'Ocultar indicaciones' : `Ver las ${elegida.pasos.length} indicaciones`}
+              <CaretDownIcon size={16} weight="bold" className="indicaciones__flecha" aria-hidden="true" />
+            </button>
+            <button type="button" className="indicaciones__toda" onClick={onVerRuta}>
+              <CornersOutIcon size={18} weight="bold" aria-hidden="true" />Ver toda la ruta
+            </button>
+          </div>
+          {verPasos && (
+            <ol id={idPasos} className="pasos" aria-label={`Indicaciones ${MODOS_RUTA.find((m) => m.id === ruta.modo).nombre.toLowerCase()} hasta ${local.nombre}`}>
+              {elegida.pasos.map((t, i) => {
+                const Icono = ICONO_PASO[clasePaso(t)] ?? ArrowUpIcon;
+                const activo = pasoActivo === i;
+                return (
+                  <li key={i}>
+                    <button type="button" className={`paso ${activo ? 'paso--on' : ''}`} aria-current={activo ? 'step' : undefined} onClick={() => onPaso(i)}>
+                      <span className={`paso__ico paso__ico--${t.tipo}`}><Icono size={18} weight="bold" aria-hidden="true" /></span>
+                      <span className="paso__txt">{textoPaso(t, local.nombre)}</span>
+                      {t.distancia > 0 && <span className="paso__largo">{textoLargo(t.distancia)}</span>}
+                    </button>
+                  </li>
+                );
+              })}
+            </ol>
+          )}
+        </div>
+      )}
+      <div className="ruta__apps">
+        <a href={google} target="_blank" rel="noopener noreferrer" aria-label={`Navegar a ${local.nombre} con Google Maps`}>Google Maps</a>
+        <a href={`https://waze.com/ul?ll=${lat},${lng}&navigate=yes`} target="_blank" rel="noopener noreferrer" aria-label={`Navegar a ${local.nombre} con Waze`}>Waze</a>
+      </div>
+    </div>
+  );
+}
+
+/** Los dos modos de la ruta, con sus minutos. El elegido es el que está dibujado en el mapa. */
+function ModosRuta({ ruta, compacto = false, onModo, nombre }) {
+  return (
+    <div className={`modos-ruta ${compacto ? 'modos-ruta--compacto' : ''}`} role="group" aria-label={`Ruta hasta ${nombre}`}>
+      {MODOS_RUTA.map(({ id, nombre: etiqueta, Icono }) => {
+        const paso = ruta[id];
+        const elegido = ruta.modo === id;
+        const minutos = paso.estado === 'lista' ? textoMinutos(paso.duracion, compacto) : null;
+        const detalle = paso.estado === 'lista' ? textoLargo(paso.distancia) : paso.estado === 'error' ? 'Sin ruta' : 'Calculando';
+        return (
+          <button
+            key={id} type="button" className={`modo-ruta ${elegido ? 'modo-ruta--on' : ''}`}
+            aria-pressed={elegido} aria-busy={paso.estado === 'cargando'} disabled={paso.estado === 'error'} onClick={() => onModo(id)}
+            aria-label={`${etiqueta}: ${minutos ? `${minutos}, ${detalle}` : detalle.toLowerCase()}`}
+          >
+            <Icono size={compacto ? 20 : 22} weight={elegido ? 'fill' : 'bold'} aria-hidden="true" />
+            {!compacto && <span className="modo-ruta__nombre">{etiqueta}</span>}
+            <span className={`modo-ruta__min ${paso.estado === 'error' ? 'modo-ruta__min--sin' : ''}`}>{minutos ?? (paso.estado === 'error' ? 'Sin ruta' : <i className="modo-ruta__espera" />)}</span>
+            {!compacto && <span className="modo-ruta__largo">{minutos ? detalle : '\u00a0'}</span>}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+/** Franja del recorrido: el próximo giro y cuánto falta. Es la tabla de proa del bote, en azul marino. */
+function Navegacion({ local, paso, progreso, camaraSigue, onCentrar, onTerminar }) {
+  const tramo = progreso && progreso.siguiente >= 0 ? paso.pasos[progreso.siguiente] : null;
+  const Icono = tramo ? ICONO_PASO[clasePaso(tramo)] ?? ArrowUpIcon : NavigationArrowIcon;
+  return (
+    <section className="navega" aria-label={`Recorrido hasta ${local.nombre}`}>
+      <div className="navega__paso">
+        <span className="navega__ico"><Icono size={30} weight="bold" aria-hidden="true" /></span>
+        <p className="navega__txt">
+          {progreso && <strong className="navega__dist">{textoLargo(progreso.hasta)}</strong>}
+          <span>{tramo ? textoPaso(tramo, local.nombre) : 'Buscando dónde estás'}</span>
+        </p>
+      </div>
+      <div className="navega__pie">
+        <p className="navega__queda">
+          {progreso ? <>Quedan <strong>{textoMinutos(progreso.segundos)}</strong>, {textoLargo(progreso.restante)}</> : 'Calculando lo que falta'}
+        </p>
+        {!camaraSigue && <button type="button" className="navega__btn" onClick={onCentrar}>Centrar</button>}
+        <button type="button" className="navega__btn navega__btn--fin" onClick={onTerminar}>Terminar</button>
+      </div>
+    </section>
+  );
+}
+
+/** Opciones del mapa que se recuerdan: liviano (para teléfonos lentos) y nombres más grandes. */
+function OpcionesMapa({ opciones, onCambiar }) {
+  return (
+    <fieldset className="opciones">
+      <legend className="luz__titulo">Opciones del mapa</legend>
+      <Interruptor
+        titulo="Mapa liviano" activo={opciones.liviano} onCambiar={(v) => onCambiar({ liviano: v })}
+        detalle="Sin relieve, edificios en 3D ni botes de adorno. Para teléfonos lentos o con poca batería."
+      />
+      <Interruptor
+        titulo="Nombres más grandes" activo={opciones.textosGrandes} onCambiar={(v) => onCambiar({ textosGrandes: v })}
+        detalle="Agranda los nombres de calles, barrios y lugares del mapa."
+      />
+    </fieldset>
+  );
+}
+
+function Interruptor({ titulo, detalle, activo, onCambiar }) {
+  const id = useId();
+  return (
+    <button
+      type="button" role="switch" aria-checked={activo} className="interruptor"
+      aria-labelledby={`${id}-t`} aria-describedby={`${id}-d`} onClick={() => onCambiar(!activo)}
+    >
+      <span className="interruptor__txt">
+        <span id={`${id}-t`} className="interruptor__titulo">{titulo}</span>
+        <span id={`${id}-d`} className="interruptor__detalle">{detalle}</span>
+      </span>
+      <span className="interruptor__pista" aria-hidden="true"><i /></span>
+    </button>
+  );
+}
+
 function Sumate() {
   const mensaje = encodeURIComponent('Hola, tengo un local de comida en San Antonio y quiero sumarlo a Puerto con Hambre.');
   return (

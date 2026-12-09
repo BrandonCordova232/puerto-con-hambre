@@ -9,6 +9,8 @@ export const ciudad = {
   vistaInicial: { zoom: 11, pitch: 0, bearing: 0 },
   // Cámara mirando al oeste: el puerto y el mar quedan al fondo, con el atardecer en el horizonte.
   vista3D: { zoom: 15.3, pitch: 66, bearing: -72 },
+  // En el teléfono, más baja y un poco más lejos, para que el mar entre en la pantalla.
+  vista3DTelefono: { zoom: 14.8, pitch: 56 },
 };
 
 export const locales = [

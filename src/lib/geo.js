@@ -10,6 +10,14 @@ export function distanciaKm([lng1, lat1], [lng2, lat2]) {
   return 12742 * Math.asin(Math.sqrt(a));
 }
 
+/** Rumbo en grados (0 = norte, 90 = este) para ir de un punto a otro. */
+export function rumboHacia([lng1, lat1], [lng2, lat2]) {
+  const dLng = (lng2 - lng1) * RAD;
+  const y = Math.sin(dLng) * Math.cos(lat2 * RAD);
+  const x = Math.cos(lat1 * RAD) * Math.sin(lat2 * RAD) - Math.sin(lat1 * RAD) * Math.cos(lat2 * RAD) * Math.cos(dLng);
+  return ((Math.atan2(y, x) / RAD) + 360) % 360;
+}
+
 /** "a 350 m", "a 1,2 km", "a 18 km". */
 export function textoDistancia(km) {
   if (km < 1) return `a ${Math.max(50, Math.round((km * 1000) / 50) * 50)} m`;
