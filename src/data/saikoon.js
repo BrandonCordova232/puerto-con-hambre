@@ -185,7 +185,7 @@ export const categorias = [
     productos: [
       { id: 'acevichado-frio', nombre: 'Acevichado frío', precio: 8500, img: I('acevichado-frio'), descripcion: 'Relleno de queso, cebollín y palta. Incluye topping de ceviche y salsa acevichada.', opciones: [extrasSushi] },
       { id: 'acevichado-caliente', nombre: 'Acevichado caliente', precio: 9000, img: I('acevichado-caliente'), descripcion: 'Relleno de camarón, queso, cebollín y palta, en tempura. Incluye topping de ceviche y salsa acevichada.', opciones: [extrasSushi] },
-      { id: 'saikoon-roll', nombre: 'Saikoon Roll', precio: 7500, img: I('saikoon-roll'), descripcion: 'Camarón, queso y palta. Bañado en salsa acevichada y coronado con ciboulette.', opciones: [extrasSushi], destacado: 'De la casa' },
+      { id: 'saikoon-roll', nombre: 'Saikoon Roll', precio: 7500, img: I('saikoon-roll'), descripcion: 'Camarón, queso y palta. Bañado en salsa acevichada y coronado con ciboulette.', opciones: [extrasSushi] },
       { id: 'roll-del-mar', nombre: 'Roll del Mar', precio: 8000, img: I('roll-del-mar'), descripcion: 'Camarón, queso y cebollín envuelto en salmón. Bañado en salsa acevichada.', opciones: [extrasSushi] },
     ],
   },
