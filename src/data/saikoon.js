@@ -43,6 +43,10 @@ export const tiposPieza = {
 
 const p = (n, texto, tipo) => ({ n, texto, tipo });
 
+// Cómo se dibuja una pieza de un roll especial: su cobertura, el relleno (el primero va al centro) y lo que
+// lleva encima ('ceviche', 'salsa' acevichada, 'ciboulette'). Sale de la descripción de la carta.
+const dibujo = (tipo, texto, ...encima) => ({ n: 1, tipo, texto, encima });
+
 // Extras que se pueden sumar a tablas y rolls (de la sección Agregados de la carta).
 const extrasSushi = {
   id: 'extras',
@@ -183,12 +187,12 @@ export const categorias = [
     ],
   },
   {
-    id: 'rolls', grupo: 'rolls', nombre: 'Rolls especiales', icono: 'roll', diseno: 'tarjetas',
+    id: 'rolls', grupo: 'rolls', nombre: 'Rolls especiales', icono: 'roll', diseno: 'tarjetas', ilustracion: true,
     productos: [
-      { id: 'acevichado-frio', nombre: 'Acevichado frío', precio: 8500, img: I('acevichado-frio'), descripcion: 'Relleno de queso, cebollín y palta. Incluye topping de ceviche y salsa acevichada.', opciones: [extrasSushi] },
-      { id: 'acevichado-caliente', nombre: 'Acevichado caliente', precio: 9000, img: I('acevichado-caliente'), descripcion: 'Relleno de camarón, queso, cebollín y palta, en tempura. Incluye topping de ceviche y salsa acevichada.', opciones: [extrasSushi] },
-      { id: 'saikoon-roll', nombre: 'Saikoon Roll', precio: 7500, img: I('saikoon-roll'), descripcion: 'Camarón, queso y palta. Bañado en salsa acevichada y coronado con ciboulette.', opciones: [extrasSushi] },
-      { id: 'roll-del-mar', nombre: 'Roll del Mar', precio: 8000, img: I('roll-del-mar'), descripcion: 'Camarón, queso y cebollín envuelto en salmón. Bañado en salsa acevichada.', opciones: [extrasSushi] },
+      { id: 'acevichado-frio', nombre: 'Acevichado frío', precio: 8500, img: I('acevichado-frio'), dibujo: dibujo('arroz', 'Palta, queso y cebollín', 'ceviche', 'salsa'), descripcion: 'Relleno de queso, cebollín y palta. Incluye topping de ceviche y salsa acevichada.', opciones: [extrasSushi] },
+      { id: 'acevichado-caliente', nombre: 'Acevichado caliente', precio: 9000, img: I('acevichado-caliente'), dibujo: dibujo('tempura', 'Camarón, queso, cebollín y palta', 'ceviche', 'salsa'), descripcion: 'Relleno de camarón, queso, cebollín y palta, en tempura. Incluye topping de ceviche y salsa acevichada.', opciones: [extrasSushi] },
+      { id: 'saikoon-roll', nombre: 'Saikoon Roll', precio: 7500, img: I('saikoon-roll'), dibujo: dibujo('arroz', 'Camarón, queso y palta', 'salsa', 'ciboulette'), descripcion: 'Camarón, queso y palta. Bañado en salsa acevichada y coronado con ciboulette.', opciones: [extrasSushi] },
+      { id: 'roll-del-mar', nombre: 'Roll del Mar', precio: 8000, img: I('roll-del-mar'), dibujo: dibujo('salmon', 'Camarón, queso y cebollín', 'salsa'), descripcion: 'Camarón, queso y cebollín envuelto en salmón. Bañado en salsa acevichada.', opciones: [extrasSushi] },
     ],
   },
   {

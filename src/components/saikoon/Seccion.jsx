@@ -4,6 +4,7 @@ import { precio } from '../../lib/formato.js';
 import { precioDesde } from '../../lib/precio.js';
 import { IcoMas } from '../Iconos.jsx';
 import { Medida } from './Composicion.jsx';
+import { DibujoPieza, TablaServida } from './Piezas.jsx';
 import { Sticker } from './Japon.jsx';
 import { NINJA_EN_FOTO } from './Escena.jsx';
 import { dormir } from './paleta.js';
@@ -49,6 +50,9 @@ export function Seccion({ categoria, subs = [], onAbrir }) {
             <Foto categoria={categoria} />
             {NinjaFoto && <NinjaFoto className="sk-ninja-foto sk-deco" ref={dormir} />}
           </div>
+        )}
+        {categoria.ilustracion && (
+          <TablaServida muestra className="sk-sec__tablita" composicion={categoria.productos.map((p) => p.dibujo)} />
         )}
       </div>
       <div className="sk-sec__carta">
@@ -135,7 +139,8 @@ function Item({ producto: p, categoria, onAbrir }) {
   const nombre = p.corto ?? p.nombre;
   const descripcion = categoria.descEnBajada ? null : p.descripcion;
   return (
-    <li className={`sk-item ${esTabla ? 'sk-item--tabla' : ''} ${p.composicion || descripcion ? '' : 'sk-item--simple'}`}>
+    <li className={`sk-item ${esTabla ? 'sk-item--tabla' : ''} ${p.dibujo ? 'sk-item--dibujo' : ''} ${p.composicion || descripcion ? '' : 'sk-item--simple'}`}>
+      {p.dibujo && <DibujoPieza pieza={p.dibujo} className="sk-item__dibujo" />}
       <div className="sk-item__titulo">
         <button type="button" className="sk-item__nombre" onClick={() => onAbrir(p)} aria-label={esTabla || nombre !== p.nombre ? p.nombre : undefined}>
           {esTabla ? <><b>{p.piezas}</b> piezas</> : nombre}

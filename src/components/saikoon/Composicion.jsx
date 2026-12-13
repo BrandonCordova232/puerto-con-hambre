@@ -1,11 +1,12 @@
 import { categorias, tiposPieza } from '../../data/saikoon.js';
+import { DibujoPieza } from './Piezas.jsx';
 
 /** La tabla más grande de la carta: es el largo completo de la barra de medida. */
 const MAX_PIEZAS = Math.max(...categorias.flatMap((c) => c.productos).filter((x) => x.composicion).map((x) => x.piezas ?? 0));
 
 /**
  * Lo que trae una tabla, en su fila de la carta: una barra tan larga como la tabla (todas con la misma
- * escala, así se comparan de un vistazo) y cada tipo de pieza con su color. En el teléfono las tablas
+ * escala, así se comparan de un vistazo) y cada tipo de pieza dibujado en chico. En el teléfono las tablas
  * grandes muestran cuatro tipos y cuántos más hay; desde tablet se ven todos.
  */
 export function Medida({ piezas, composicion }) {
@@ -20,8 +21,8 @@ export function Medida({ piezas, composicion }) {
           const [primera, ...resto] = c.texto.toLowerCase().split(' ');
           return (
             <li key={i} className={i >= corte ? 'sk-medida__extra' : undefined}>
-              {/* El color, la cantidad y la primera palabra no se separan al cortar la línea. */}
-              <span><i style={{ background: tiposPieza[c.tipo].color }} aria-hidden="true" />{c.n} {primera}</span> {resto.join(' ')}
+              {/* La pieza dibujada, la cantidad y la primera palabra no se separan al cortar la línea. */}
+              <span><DibujoPieza pieza={c} className="sk-medida__pieza" />{c.n} {primera}</span> {resto.join(' ')}
             </li>
           );
         })}
