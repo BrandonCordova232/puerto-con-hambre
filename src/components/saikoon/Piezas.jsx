@@ -69,7 +69,6 @@ const ACOMPANA = {
   morada: <path d="M-2.5 1C-1.6-1.8 1.6-1.8 2.5 1" stroke="#9b3b84" strokeWidth="1.8" fill="none" strokeLinecap="round" />,
 };
 const PUESTOS = [[5.8, -2.6], [6, 2.4], [-.4, 4.2]];
-ACOMPANA.palta = <rect x="-2.4" y="-1.5" width="4.8" height="3" rx="1" fill={PALTA} />;
 
 const PALABRAS = [
   ['pollo', /pollo/], ['camaron', /camaron/], ['kanikama', /kanikama/], ['champinon', /champinon/], ['salmon', /salmon/],
@@ -135,34 +134,10 @@ const COBERTURAS = {
     color: NORI,
     canto: <path d="M-12 11.4v4.4M-6 14.6v6M3 16v5M9.4 12.6v5.4" stroke="#4a6156" strokeWidth="1.6" strokeLinecap="round" />,
   },
-  arroz: {
-    color: '#fbf8f1',
-    canto: <path d="M-12 12.4l1.6.6M-6.6 17.4l1.4-.6M-1 14l1.6.4M4.4 19.6l1.4-.8M9.8 14.6l1.4.6M-9.4 20.6l1.2.4M1.4 22.6l1.4-.2M12.4 18l1-.8" stroke="#ddd3bf" strokeWidth="1.8" strokeLinecap="round" />,
-  },
   hosomaki: {
     color: NORI,
     canto: <path d="M-9 11.4v5M-2 14.4v6M6 13v5" stroke="#4a6156" strokeWidth="1.7" strokeLinecap="round" />,
   },
-};
-
-// Lo que va encima de los rolls especiales, dibujado sobre el corte.
-const ENCIMA = {
-  // Montoncito de ceviche hacia atrás del corte: pescado en cubitos, cebolla morada y cilantro.
-  ceviche: (
-    <g transform="translate(0 -3.6)">
-      <path d="M-8.8-1.6h3.4v3h-3.4ZM-4-4.4h3.6v3.2H-4ZM1.2-4h3.4v3.2H1.2ZM5.8-1.6h3.2v3h-3.2ZM-2.4-.4H1v3h-3.4Z" fill="#fff8ee" stroke="#c9ad8e" strokeWidth=".9" strokeLinejoin="round" />
-      <path d="M-6.6-4.6C-5.4-6-3.6-6-2.6-5.2M3.8-5.6C5-6.6 6.8-6.4 7.6-5.2M2.6.8c1.2 1 2.8 1 3.8 0" fill="none" stroke="#9b3b84" strokeWidth="1.3" strokeLinecap="round" />
-      <path d="M-10.4.6h.1M9.8 2h.1M-.8-6.4h.1M-5.6 2.6h.1" stroke={CIBOULETTE} strokeWidth="2.2" strokeLinecap="round" />
-    </g>
-  ),
-  // Un hilo de salsa acevichada que cruza el corte por atrás.
-  salsa: (
-    <>
-      <path d="M-12.4-5.2C-9.6-8.2-7.2-2.4-4-5.2S2-8.4 4.8-5.2 9.4-2.6 12.4-5.6" fill="none" stroke="#c4602a" strokeWidth="2.8" strokeLinecap="round" />
-      <path d="M-12.4-5.2C-9.6-8.2-7.2-2.4-4-5.2S2-8.4 4.8-5.2 9.4-2.6 12.4-5.6" fill="none" stroke="#f8a970" strokeWidth="1.4" strokeLinecap="round" />
-    </>
-  ),
-  ciboulette: <path d="M-11-3l1.6-1M-6 3.4l1.4.8M-3-6.6l1.6.4M2 4.6l1.4-1M6.4-5.4l1.4.8M10.4 1.4l1.2 1.2M-9.6 5.2l1.2-.6M0-1.4l1.6.2" stroke={CIBOULETTE} strokeWidth="2.2" strokeLinecap="butt" />,
 };
 
 const Sombra = ({ rx = 17 }) => <ellipse cx="2.4" cy="14.6" rx={rx + 1.4} ry={rx * .66} fill="#5a3413" opacity=".28" />;
@@ -199,7 +174,6 @@ function Pieza({ pieza }) {
       {!alga && <ellipse rx="10.6" ry="6.9" fill="#fffaf0" stroke={NORI} strokeWidth="1.5" />}
       <g transform={acompana.length ? 'translate(-2.4 -.8) scale(.86)' : fino ? 'scale(1.05)' : 'scale(1.16)'}>{RELLENOS[principal]}</g>
       {acompana.map((id, i) => <g key={id} transform={`translate(${PUESTOS[i]})`}>{ACOMPANA[id]}</g>)}
-      {['ceviche', 'salsa', 'ciboulette'].filter((id) => pieza.encima?.includes(id)).map((id) => <g key={id}>{ENCIMA[id]}</g>)}
     </>
   );
 }
@@ -216,16 +190,15 @@ const SEPARA = 3.5; // aire entre un tipo de pieza y el siguiente
 
 /**
  * La tabla servida con todas sus piezas: cada roll en su fila de diez (de cinco en las tablas chicas,
- * que así se ven más grandes) y en el mismo orden de la lista. Con `muestra`, una pieza de cada uno,
- * todas en una fila (la tablita de los rolls especiales).
+ * que así se ven más grandes) y en el mismo orden de la lista.
  */
-export function TablaServida({ composicion, muestra = false, className = '' }) {
+export function TablaServida({ composicion }) {
   const id = useId();
   const total = composicion.reduce((a, c) => a + c.n, 0);
-  const columnas = muestra ? composicion.length : total <= 20 ? 5 : 10;
-  const filas = muestra ? [{ tipo: 0, piezas: composicion.map((_, i) => i) }] : composicion.flatMap((pieza, tipo) => {
+  const columnas = total <= 20 ? 5 : 10;
+  const filas = composicion.flatMap((pieza, tipo) => {
     const n = Math.ceil(pieza.n / columnas);
-    return Array.from({ length: n }, (_, f) => ({ tipo, piezas: Array(Math.min(columnas, pieza.n - f * columnas)).fill(tipo) }));
+    return Array.from({ length: n }, (_, f) => ({ tipo, cuantas: Math.min(columnas, pieza.n - f * columnas) }));
   });
   // La fila de adelante tapa un poco el canto de la de atrás; en las tablas grandes, algo más, para que no queden eternas.
   const alto = filas.length > 6 ? 27 : 32;
@@ -238,7 +211,7 @@ export function TablaServida({ composicion, muestra = false, className = '' }) {
   const fondo = y + 33;
   const canto = 9;
   return (
-    <Svg viewBox={`0 0 ${ancho} ${fondo + canto + 9}`} className={`sk-servida ${columnas === 5 ? 'sk-servida--chica' : ''} ${className}`}>
+    <Svg viewBox={`0 0 ${ancho} ${fondo + canto + 9}`} className={`sk-servida ${columnas === 5 ? 'sk-servida--chica' : ''}`}>
       <defs>
         {composicion.map((pieza, i) => <g key={i} id={`${id}-${i}`}><Pieza pieza={pieza} /></g>)}
       </defs>
@@ -253,9 +226,9 @@ export function TablaServida({ composicion, muestra = false, className = '' }) {
       </g>
       {filas.map((fila, f) => (
         <g key={f} className="sk-servida__fila" style={{ '--i': f }}>
-          {fila.piezas.map((tipo, c) => {
-            const x = ancho / 2 + (c - (fila.piezas.length - 1) / 2) * ANCHO;
-            return <use key={c} href={`#${id}-${tipo}`} transform={`translate(${x} ${fila.y})${c % 2 && !muestra ? ' scale(-1 1)' : ''}`} />;
+          {Array.from({ length: fila.cuantas }, (_, c) => {
+            const x = ancho / 2 + (c - (fila.cuantas - 1) / 2) * ANCHO;
+            return <use key={c} href={`#${id}-${fila.tipo}`} transform={`translate(${x} ${fila.y})${c % 2 ? ' scale(-1 1)' : ''}`} />;
           })}
         </g>
       ))}

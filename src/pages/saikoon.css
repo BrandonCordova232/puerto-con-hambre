@@ -334,19 +334,6 @@ html.sin-scroll, html.sin-scroll body { overflow: hidden; }
   padding: 11px 12px 12px 14px; transition: background .15s ease;
 }
 /* Sin detalle debajo: una sola línea, con el + centrado en el precio. */
-/* Rolls especiales: la pieza dibujada en lugar de la viñeta, a la altura del nombre y su detalle. */
-.sk-item--dibujo { grid-template-columns: 50px minmax(0, max-content) minmax(0, 1fr) auto 44px; grid-template-areas: "dib nombre guia precio mas" "dib det det det mas"; padding-left: 10px; }
-.sk-item__dibujo { grid-area: dib; align-self: start; width: 50px; height: auto; margin-top: -2px; }
-.sk-item--dibujo .sk-item__titulo::before { display: none; }
-.sk-item--dibujo .sk-item__det { padding-left: 0; }
-/* En teléfonos angostos el nombre necesita todo el ancho: el dibujo baja junto a la descripción. */
-@media (max-width: 374px) {
-  .sk-item--dibujo { grid-template-columns: 40px minmax(0, max-content) minmax(0, 1fr) auto 44px; grid-template-areas: "nombre nombre guia precio mas" "dib det det det mas"; padding-left: 14px; }
-  .sk-item__dibujo { width: 40px; margin-top: 4px; }
-}
-.sk .sk-sec__tablita { width: 100%; max-width: 300px; margin: 2px 0 0; }
-@media (min-width: 600px) { .sk .sk-sec__tablita { max-width: 360px; } }
-@media (min-width: 960px) { .sk .sk-sec__tablita { max-width: 100%; } }
 .sk-item--simple { grid-template-areas: "nombre guia precio mas"; padding-top: 7px; padding-bottom: 7px; }
 .sk-item__titulo { grid-area: nombre; display: flex; align-items: center; gap: 8px; min-width: 0; }
 /* Viñeta: flor de cerezo roja de cinco pétalos. */
