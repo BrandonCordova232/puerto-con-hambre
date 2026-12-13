@@ -417,8 +417,10 @@ html.sin-scroll, html.sin-scroll body { overflow: hidden; }
 /* ---------- hoja de producto ---------- */
 .sk-modal { position: fixed; inset: 0; z-index: 100; display: flex; align-items: flex-end; justify-content: center; }
 .sk-modal__fondo { position: absolute; inset: 0; background: rgba(12, 8, 8, .55); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }
+/* El marco mide y mueve el recuadro completo; arriba deja el alto justo para los bonsáis (--bonsai). */
+.sk-marco { --bonsai: clamp(62px, 11dvh, 104px); position: relative; width: 100%; max-height: calc(100dvh - var(--bonsai) - 4px); display: flex; flex-direction: column; }
 .sk-hoja {
-  position: relative; width: 100%; max-height: 94dvh; display: flex; flex-direction: column; overflow: hidden;
+  position: relative; width: 100%; min-height: 0; display: flex; flex-direction: column; overflow: hidden;
   background: var(--blanco); border-radius: var(--r-l) var(--r-l) 0 0; box-shadow: 0 -12px 40px rgba(0, 0, 0, .3);
 }
 .sk-hoja__asa { position: absolute; top: 0; left: 0; right: 0; height: 30px; z-index: 3; display: grid; place-items: center; touch-action: none; cursor: grab; }
@@ -431,14 +433,14 @@ html.sin-scroll, html.sin-scroll body { overflow: hidden; }
 .sk-hoja__foto { position: relative; aspect-ratio: 16 / 10; background: #1b1b1f; touch-action: none; }
 .sk-hoja__foto img { width: 100%; height: 100%; object-fit: cover; }
 .sk-hoja__foto::after { content: ''; position: absolute; inset: 0; background: linear-gradient(to top, rgba(0, 0, 0, .55), transparent 50%); pointer-events: none; }
-.sk-hoja__piezas { position: absolute; left: 18px; bottom: 14px; z-index: 1; display: flex; align-items: baseline; gap: 6px; color: #fff; font-size: 13px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
+.sk-hoja__piezas { position: absolute; left: 25px; bottom: 14px; z-index: 1; display: flex; align-items: baseline; gap: 6px; color: #fff; font-size: 13px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
 .sk-hoja__piezas strong { font-family: 'Bebas Neue', sans-serif; font-weight: 400; font-size: 66px; line-height: .8; letter-spacing: 0; }
 .sk-hoja__promo {
-  position: absolute; top: 16px; left: 0; z-index: 1; padding: 7px 22px 4px 14px; background: var(--rojo); color: #fff;
+  position: absolute; top: 16px; left: 0; z-index: 1; padding: 7px 22px 4px 25px; background: var(--rojo); color: #fff;
   font-family: 'Bebas Neue', sans-serif; font-size: 22px; letter-spacing: .05em; line-height: 1;
   clip-path: polygon(0 0, 100% 0, calc(100% - 10px) 50%, 100% 100%, 0 100%);
 }
-.sk-hoja__cuerpo { padding: 20px 20px 16px; }
+.sk-hoja__cuerpo { padding: 20px 25px 16px; }
 .sk-hoja__titulo { font-size: 26px; font-weight: 900; line-height: 1.1; letter-spacing: -.02em; text-wrap: balance; }
 .sk-hoja__precio { margin-top: 10px; display: flex; align-items: center; gap: 10px; font-family: 'Bebas Neue', sans-serif; font-size: 32px; line-height: 1; color: var(--rojo); }
 .sk-hoja__precio small { font-family: 'Montserrat Variable', sans-serif; font-size: 12px; font-weight: 700; color: var(--texto-2); margin-right: -6px; }
@@ -450,16 +452,18 @@ html.sin-scroll, html.sin-scroll body { overflow: hidden; }
 }
 .sk-hoja__agregar { flex: 1; justify-content: space-between; min-height: 54px; padding: 0 18px; min-width: 0; white-space: normal; text-align: left; line-height: 1.2; }
 .sk-hoja__total { font-family: 'Bebas Neue', sans-serif; font-size: 25px; font-weight: 400; letter-spacing: .02em; white-space: nowrap; }
+.sk-hoja__total--texto { font-size: 18px; line-height: 1; white-space: normal; text-align: right; text-wrap: balance; }
 @media (max-width: 359px) {
   .sk-hoja__pie { gap: 8px; padding-left: 12px; padding-right: 12px; }
   .sk-hoja__agregar { gap: 6px; padding: 0 12px; font-size: 14px; }
-  .sk-hoja__total { font-size: 22px; }
+  .sk-hoja__total:not(.sk-hoja__total--texto) { font-size: 22px; }
 }
 .sk-chip-unidades { display: inline-block; padding: 3px 8px; border-radius: 999px; background: var(--papel); color: var(--texto-2); font-family: 'Montserrat Variable', sans-serif; font-size: 11.5px; font-weight: 700; line-height: 1.3; }
 @media (min-width: 768px) {
-  .sk-modal { align-items: center; padding: 24px; }
+  .sk-modal { --bonsai: clamp(84px, 14dvh, 132px); align-items: center; padding: calc(var(--bonsai) + 8px) 24px 24px; }
+  .sk-marco { --bonsai: inherit; max-width: 940px; max-height: min(100%, 760px); }
   .sk-hoja {
-    max-width: 940px; max-height: min(88dvh, 760px); border-radius: var(--r-l);
+    border-radius: var(--r-l);
     display: grid; grid-template-columns: 42% minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto;
     box-shadow: 0 40px 90px rgba(0, 0, 0, .45);
   }
@@ -469,6 +473,35 @@ html.sin-scroll, html.sin-scroll body { overflow: hidden; }
   .sk-hoja__titulo { padding-right: 48px; }
   .sk-hoja__pie { grid-column: 2; grid-row: 2; padding: 14px 22px; }
 }
+
+/* ---------- jardín del recuadro ----------
+   Bonsáis parados en el borde de arriba y enredaderas que crecen desde ahí al abrir. El eje de cada
+   enredadera va pegado al borde: hacia adentro solo asoman las hojas (unos 16px, dentro del margen). */
+.sk-jardin { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
+.sk-bonsai { position: absolute; bottom: calc(100% - 4px); width: auto; transform-origin: 50% 100%; filter: var(--troquel) drop-shadow(0 5px 6px rgba(17, 17, 19, .3)); animation: sk-brote .5s .16s var(--ease-out) backwards; }
+.sk-bonsai--pino { left: 12px; height: calc(var(--bonsai) - 4px); }
+.sk-bonsai--cerezo { right: 14px; height: calc(var(--bonsai) * .82); animation-delay: .26s; }
+@keyframes sk-brote { from { opacity: 0; transform: translateY(8px) scale(.7) rotate(-5deg); } }
+
+.sk-enredadera { position: absolute; width: 44px; overflow: hidden; animation: sk-trepar .95s .3s cubic-bezier(.3, .7, .3, 1) backwards; }
+.sk-enredadera--izq { left: -20px; top: 2px; height: calc(100% - 92px); }
+.sk-enredadera--der { right: -20px; top: 2px; height: calc(100% - 150px); transform: scaleX(-1); animation-delay: .4s; }
+.sk-enredadera--h { width: auto; height: 44px; animation-name: sk-trepar-h; animation-duration: .6s; }
+.sk-enredadera--arriba { left: 20px; width: calc(50% - 46px); top: -25px; }
+.sk-enredadera--espejo { left: auto; right: 20px; transform: scaleX(-1); animation-delay: .4s; }
+.sk-enredadera--abajo { display: none; }
+@keyframes sk-trepar { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0); } }
+@keyframes sk-trepar-h { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
+@media (min-width: 768px) {
+  .sk-bonsai--pino { left: 22px; }
+  .sk-bonsai--cerezo { right: 30px; }
+  .sk-enredadera--izq { left: -24px; height: calc(100% - 60px); }
+  .sk-enredadera--der { right: -24px; height: calc(100% + 4px); }
+  .sk-enredadera--arriba { width: calc(50% - 18px); }
+  .sk-enredadera--abajo { display: block; right: 4px; bottom: -30px; width: 46%; transform: scaleX(-1); animation-delay: 1.15s; }
+}
+@media (max-height: 480px) { .sk-marco, .sk-modal { --bonsai: 18px; } .sk-bonsai { display: none; } }
+@media (prefers-reduced-motion: reduce) { .sk-bonsai, .sk-enredadera { animation: none; } }
 
 /* grupos de opciones */
 .sk-grupo { border: 0; padding: 0; margin: 22px 0 0; min-width: 0; display: block; }

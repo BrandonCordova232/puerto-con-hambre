@@ -6,6 +6,7 @@ import { DIAS } from '../../lib/dias.js';
 import { faltantes, precioDesde, precioUnitario, seleccionInicial } from '../../lib/precio.js';
 import { useMedia } from '../../lib/useMedia.js';
 import { IcoCerrar, IcoChequeo, IcoMas, IcoMenos } from '../Iconos.jsx';
+import { Jardin } from './Jardin.jsx';
 import { DibujoPieza, TablaServida } from './Piezas.jsx';
 
 export function HojaProducto({ producto, dia, onCerrar }) {
@@ -51,13 +52,13 @@ function Contenido({ producto, dia, onCerrar, escritorio }) {
 
   const animHoja = escritorio
     ? { initial: { opacity: 0, scale: 0.94, y: 24 }, animate: { opacity: 1, scale: 1, y: 0 }, exit: { opacity: 0, scale: 0.96, y: 16 } }
-    : { initial: { y: '100%' }, animate: { y: 0 }, exit: { y: '100%' } };
+    : { initial: { y: '130%' }, animate: { y: 0 }, exit: { y: '130%' } }; // más de 100 %: los bonsáis sobresalen por arriba
 
   return (
     <div className="sk-modal" role="dialog" aria-modal="true" aria-labelledby="hoja-titulo">
       <motion.div className="sk-modal__fondo" onClick={onCerrar} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.25 }} />
       <motion.div
-        className="sk-hoja"
+        className="sk-marco"
         {...animHoja}
         transition={{ type: 'spring', damping: 32, stiffness: 340 }}
         drag={escritorio ? false : 'y'}
@@ -67,74 +68,77 @@ function Contenido({ producto, dia, onCerrar, escritorio }) {
         dragElastic={{ top: 0, bottom: 0.7 }}
         onDragEnd={(_, info) => { if (info.offset.y > 120 || info.velocity.y > 600) onCerrar(); }}
       >
-        {!escritorio && <div className="sk-hoja__asa" onPointerDown={(e) => arrastre.start(e)} aria-hidden="true"><i /></div>}
-        <button ref={cerrarRef} type="button" className="sk-hoja__cerrar" onClick={onCerrar} aria-label="Cerrar"><IcoCerrar size={20} /></button>
+        <div className="sk-hoja">
+          {!escritorio && <div className="sk-hoja__asa" onPointerDown={(e) => arrastre.start(e)} aria-hidden="true"><i /></div>}
+          <button ref={cerrarRef} type="button" className="sk-hoja__cerrar" onClick={onCerrar} aria-label="Cerrar"><IcoCerrar size={20} /></button>
 
-        <div className="sk-hoja__scroll">
-          <div className="sk-hoja__foto" onPointerDown={(e) => !escritorio && arrastre.start(e)}>
-            <img src={producto.img} alt={producto.nombre} width="1200" height="560" />
-            {producto.piezas && (
-              <span className="sk-hoja__piezas"><strong>{producto.piezas}</strong>piezas</span>
-            )}
-            {producto.esPromo && <span className="sk-hoja__promo">Promo {DIAS[producto.dia].toLowerCase()}</span>}
+          <div className="sk-hoja__scroll">
+            <div className="sk-hoja__foto" onPointerDown={(e) => !escritorio && arrastre.start(e)}>
+              <img src={producto.img} alt={producto.nombre} width="1200" height="560" />
+              {producto.piezas && (
+                <span className="sk-hoja__piezas"><strong>{producto.piezas}</strong>piezas</span>
+              )}
+              {producto.esPromo && <span className="sk-hoja__promo">Promo {DIAS[producto.dia].toLowerCase()}</span>}
+            </div>
+
+            <div className="sk-hoja__cuerpo">
+              <h2 id="hoja-titulo" className="sk-hoja__titulo">{producto.nombre}</h2>
+              <p className="sk-hoja__precio">
+                {desde && <small>desde </small>}{precio(base)}
+                {producto.unidades && <span className="sk-chip-unidades">{producto.unidades}</span>}
+              </p>
+              {producto.descripcion && <p className="sk-hoja__desc">{producto.descripcion}</p>}
+              {producto.precio == null && <p className="sk-hoja__aviso">El local te confirma el precio al responder tu pedido.</p>}
+              {producto.esPromo && <p className="sk-hoja__aviso">Promoción no modificable, no válida días feriados.</p>}
+
+              {producto.composicion && (
+                <section className="sk-grupo" aria-labelledby="h-trae">
+                  <h3 id="h-trae" className="sk-grupo__titulo">Qué trae</h3>
+                  <TablaServida composicion={producto.composicion} />
+                  <ul className="sk-trae">
+                    {producto.composicion.map((c, i) => (
+                      <li key={`${c.texto}-${i}`}>
+                        <DibujoPieza pieza={c} className="sk-trae__pieza" />
+                        <strong>{c.n}</strong>
+                        <span>{c.texto}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              )}
+
+              {(producto.opciones ?? []).map((op) => (
+                <GrupoOpcion key={op.id} op={op} valor={sel[op.id]} marcar={aviso && falta.some((f) => f.id === op.id)}
+                  onCambiar={(v) => setSel((s) => ({ ...s, [op.id]: v }))} />
+              ))}
+
+              <label className="sk-grupo sk-nota">
+                <span className="sk-grupo__titulo">Nota para el local <small>(opcional)</small></span>
+                <textarea rows={2} maxLength={160} value={nota} onChange={(e) => setNota(e.target.value)}
+                  placeholder={producto.notaSugerida ?? 'Ej: sin cebollín, cortar en mitades…'} />
+              </label>
+            </div>
           </div>
 
-          <div className="sk-hoja__cuerpo">
-            <h2 id="hoja-titulo" className="sk-hoja__titulo">{producto.nombre}</h2>
-            <p className="sk-hoja__precio">
-              {desde && <small>desde </small>}{precio(base)}
-              {producto.unidades && <span className="sk-chip-unidades">{producto.unidades}</span>}
-            </p>
-            {producto.descripcion && <p className="sk-hoja__desc">{producto.descripcion}</p>}
-            {producto.precio == null && <p className="sk-hoja__aviso">El local te confirma el precio al responder tu pedido.</p>}
-            {producto.esPromo && <p className="sk-hoja__aviso">Promoción no modificable, no válida días feriados.</p>}
-
-            {producto.composicion && (
-              <section className="sk-grupo" aria-labelledby="h-trae">
-                <h3 id="h-trae" className="sk-grupo__titulo">Qué trae</h3>
-                <TablaServida composicion={producto.composicion} />
-                <ul className="sk-trae">
-                  {producto.composicion.map((c, i) => (
-                    <li key={`${c.texto}-${i}`}>
-                      <DibujoPieza pieza={c} className="sk-trae__pieza" />
-                      <strong>{c.n}</strong>
-                      <span>{c.texto}</span>
-                    </li>
-                  ))}
-                </ul>
-              </section>
-            )}
-
-            {(producto.opciones ?? []).map((op) => (
-              <GrupoOpcion key={op.id} op={op} valor={sel[op.id]} marcar={aviso && falta.some((f) => f.id === op.id)}
-                onCambiar={(v) => setSel((s) => ({ ...s, [op.id]: v }))} />
-            ))}
-
-            <label className="sk-grupo sk-nota">
-              <span className="sk-grupo__titulo">Nota para el local <small>(opcional)</small></span>
-              <textarea rows={2} maxLength={160} value={nota} onChange={(e) => setNota(e.target.value)}
-                placeholder={producto.notaSugerida ?? 'Ej: sin cebollín, cortar en mitades…'} />
-            </label>
+          <div className="sk-hoja__pie">
+            <Contador valor={cantidad} onCambiar={setCantidad} min={1} max={30} etiqueta={producto.nombre} />
+            <motion.button
+              type="button"
+              className={`sk-btn sk-btn--rojo sk-hoja__agregar ${!disponible || falta.length ? 'sk-btn--apagado' : ''}`}
+              onClick={confirmar}
+              aria-disabled={!disponible || falta.length > 0}
+              whileTap={{ scale: 0.97 }}
+            >
+              {!disponible ? `Disponible solo el ${DIAS[producto.dia].toLowerCase()}` : falta.length && aviso ? falta[0].texto : (
+                <>
+                  <span>Agregar</span>
+                  <span className={`sk-hoja__total ${unitario == null ? 'sk-hoja__total--texto' : ''}`}>{unitario == null ? 'precio a confirmar' : precio(unitario * cantidad)}</span>
+                </>
+              )}
+            </motion.button>
           </div>
         </div>
-
-        <div className="sk-hoja__pie">
-          <Contador valor={cantidad} onCambiar={setCantidad} min={1} max={30} etiqueta={producto.nombre} />
-          <motion.button
-            type="button"
-            className={`sk-btn sk-btn--rojo sk-hoja__agregar ${!disponible || falta.length ? 'sk-btn--apagado' : ''}`}
-            onClick={confirmar}
-            aria-disabled={!disponible || falta.length > 0}
-            whileTap={{ scale: 0.97 }}
-          >
-            {!disponible ? `Disponible solo el ${DIAS[producto.dia].toLowerCase()}` : falta.length && aviso ? falta[0].texto : (
-              <>
-                <span>Agregar</span>
-                <span className="sk-hoja__total">{unitario == null ? 'precio a confirmar' : precio(unitario * cantidad)}</span>
-              </>
-            )}
-          </motion.button>
-        </div>
+        <Jardin />
       </motion.div>
     </div>
   );

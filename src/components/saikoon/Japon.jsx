@@ -11,7 +11,7 @@ import {
 const PETALO = 'M0 0C-4.6-3.4-6-9.4-2.8-12.6L0-10.6 2.8-12.6C6-9.4 4.6-3.4 0 0Z';
 
 /** Flor de cerezo de cinco pétalos con el pétalo partido en la punta. */
-function Flor({ x, y, s = 1, r = 0 }) {
+export function Flor({ x, y, s = 1, r = 0 }) {
   return (
     <g transform={`translate(${x} ${y}) rotate(${r}) scale(${s})`}>
       {[0, 72, 144, 216, 288].map((a) => (
