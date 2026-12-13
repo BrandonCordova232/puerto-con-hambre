@@ -1,22 +1,32 @@
-import { motion } from 'motion/react';
-import { tiposPieza } from '../../data/saikoon.js';
+import { categorias, tiposPieza } from '../../data/saikoon.js';
 
-/** Barra apilada que muestra de qué está hecha una tabla (proporción de cada tipo de roll). */
-export function BarraComposicion({ composicion, oscuro = false, animar = true }) {
-  const total = composicion.reduce((a, c) => a + c.n, 0);
+/** La tabla más grande de la carta: es el largo completo de la barra de medida. */
+const MAX_PIEZAS = Math.max(...categorias.flatMap((c) => c.productos).filter((x) => x.composicion).map((x) => x.piezas ?? 0));
+
+/**
+ * Lo que trae una tabla, en su fila de la carta: una barra tan larga como la tabla (todas con la misma
+ * escala, así se comparan de un vistazo) y cada tipo de pieza con su color. En el teléfono las tablas
+ * grandes muestran cuatro tipos y cuántos más hay; desde tablet se ven todos.
+ */
+export function Medida({ piezas, composicion }) {
+  const corte = composicion.length > 5 ? 4 : composicion.length;
   return (
-    <div className={`sk-barra ${oscuro ? 'sk-barra--oscura' : ''}`} role="img" aria-label={composicion.map((c) => `${c.n} ${c.texto}`).join(', ')}>
-      {composicion.map((c, i) => (
-        <motion.span
-          key={`${c.texto}-${i}`}
-          style={{ flexGrow: c.n, background: tiposPieza[c.tipo].color }}
-          initial={animar ? { scaleX: 0 } : false}
-          whileInView={{ scaleX: 1 }}
-          viewport={{ once: true }}
-          transition={{ delay: 0.05 * i, duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
-          title={`${c.n} ${c.texto} (${Math.round((c.n / total) * 100)}%)`}
-        />
-      ))}
+    <div className="sk-medida">
+      <span className="sk-medida__barra" style={{ width: `${(piezas / MAX_PIEZAS) * 100}%` }} aria-hidden="true">
+        {composicion.map((c, i) => <i key={i} style={{ flexGrow: c.n, background: tiposPieza[c.tipo].color }} />)}
+      </span>
+      <ul className="sk-medida__piezas">
+        {composicion.map((c, i) => {
+          const [primera, ...resto] = c.texto.toLowerCase().split(' ');
+          return (
+            <li key={i} className={i >= corte ? 'sk-medida__extra' : undefined}>
+              {/* El color, la cantidad y la primera palabra no se separan al cortar la línea. */}
+              <span><i style={{ background: tiposPieza[c.tipo].color }} aria-hidden="true" />{c.n} {primera}</span> {resto.join(' ')}
+            </li>
+          );
+        })}
+        {corte < composicion.length && <li className="sk-medida__mas">y {composicion.length - corte} tipos más</li>}
+      </ul>
     </div>
   );
 }

@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { motion } from 'motion/react';
 import { categorias, grupos } from '../../data/saikoon.js';
 import { Seccion } from './Seccion.jsx';
@@ -13,10 +13,56 @@ function bloquesDe(grupo) {
   return out;
 }
 const BLOQUES = Object.fromEntries(grupos.map((g) => [g.id, bloquesDe(g.id)]));
+const SECCIONES = Object.fromEntries(grupos.map((g) => [g.id, BLOQUES[g.id].flatMap((b) => [b.cat, ...b.subs])]));
 
-const irA = (id) => document.getElementById(`cat-${id}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+const suave = () => (window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth');
 
-/** La carta en tres pestañas (Tablas, Rolls, Picoteo); dentro de cada una, accesos a sus secciones. */
+/** Accesos a las secciones de la pestaña: siguen a la vista al bajar y marcan en cuál se está. */
+function Saltos({ secciones, grupo }) {
+  const [visto, setVisto] = useState(null);
+  const barra = useRef(null);
+  const fijoHasta = useRef(0); // mientras dura el salto, manda la sección tocada y no las que va cruzando
+  const actual = secciones.some((c) => c.id === visto) ? visto : secciones[0].id;
+
+  useEffect(() => {
+    let cuadro = 0;
+    const medir = () => {
+      cuadro = 0;
+      const linea = barra.current.getBoundingClientRect().bottom + 96;
+      const pasadas = secciones.filter((c) => document.getElementById(`cat-${c.id}`)?.getBoundingClientRect().top <= linea);
+      setVisto((pasadas.at(-1) ?? secciones[0]).id);
+    };
+    const alBajar = () => {
+      const ahora = performance.now();
+      if (ahora < fijoHasta.current) fijoHasta.current = ahora + 160;
+      else cuadro ||= requestAnimationFrame(medir);
+    };
+    window.addEventListener('scroll', alBajar, { passive: true });
+    return () => { window.removeEventListener('scroll', alBajar); cancelAnimationFrame(cuadro); };
+  }, [secciones]);
+
+  // El acceso marcado se mantiene dentro de la fila, sin mover la página.
+  useEffect(() => {
+    const el = barra.current?.querySelector('[aria-current]');
+    if (el) barra.current.scrollTo({ left: el.offsetLeft - (barra.current.clientWidth - el.offsetWidth) / 2, behavior: suave() });
+  }, [actual]);
+
+  const ir = (id) => {
+    fijoHasta.current = performance.now() + 400;
+    setVisto(id);
+    document.getElementById(`cat-${id}`)?.scrollIntoView({ behavior: suave(), block: 'start' });
+  };
+
+  return (
+    <nav className="sk-saltos" ref={barra} aria-label={`Secciones de ${grupo}`}>
+      {secciones.map((c) => (
+        <button key={c.id} type="button" className="sk-salto" aria-current={c.id === actual ? 'true' : undefined} onClick={() => ir(c.id)}>{c.nombre}</button>
+      ))}
+    </nav>
+  );
+}
+
+/** La carta en tres pestañas (Tablas, Rolls, Picoteo) con los accesos a las secciones de la pestaña abierta. */
 export function Carta({ onAbrir }) {
   const [activo, setActivo] = useState(grupos[0].id);
   const [dir, setDir] = useState(0);
@@ -45,13 +91,12 @@ export function Carta({ onAbrir }) {
   };
 
   const bloques = BLOQUES[activo];
-  const saltos = bloques.flatMap((b) => [b.cat, ...b.subs]);
   const grupo = grupos.find((g) => g.id === activo);
 
   return (
     <div id="carta" className="sk-carta" ref={raiz}>
       <div className="sk-tabs">
-        <div className="sk-contenedor">
+        <div className="sk-contenedor sk-tabs__fila">
           <div className="sk-tabs__in" role="tablist" aria-label="Carta de Saikoon Sushi" onKeyDown={tecla}>
             {grupos.map((g) => {
               const on = g.id === activo;
@@ -75,6 +120,7 @@ export function Carta({ onAbrir }) {
               );
             })}
           </div>
+          <Saltos key={activo} secciones={SECCIONES[activo]} grupo={grupo.nombre} />
         </div>
       </div>
 
@@ -90,13 +136,6 @@ export function Carta({ onAbrir }) {
       >
         {/* Al cambiar de pestaña, un corte de cuchillo cruza la carta. */}
         {dir !== 0 && <span className="sk-corte sk-deco" aria-hidden="true" />}
-        {saltos.length > 1 && (
-          <nav className="sk-saltos" aria-label={`Secciones de ${grupo.nombre}`}>
-            {saltos.map((c) => (
-              <button key={c.id} type="button" className="sk-salto" onClick={() => irA(c.id)}>{c.nombre}</button>
-            ))}
-          </nav>
-        )}
         {bloques.map((b) => <Seccion key={b.cat.id} categoria={b.cat} subs={b.subs} onAbrir={onAbrir} />)}
       </motion.main>
     </div>

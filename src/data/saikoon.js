@@ -125,6 +125,8 @@ export const promos = [
 // ---------- Carta ----------
 // La carta se muestra en tres grupos (pestañas). Cada categoría pertenece a un grupo; las que
 // tienen "sub" se muestran como subsección de la categoría anterior, sin pestaña propia.
+// Fotos: "encuadre" es qué parte se ve al recortarla (horizontal vertical); "fotoVertical" la muestra
+// angosta, al lado del texto; "fotoEnCarta" muestra la foto de una subsección.
 export const grupos = [
   { id: 'tablas', nombre: 'Tablas', detalle: 'Barcos y torta' },
   { id: 'rolls', nombre: 'Rolls', detalle: 'Handrolls y burger' },
@@ -138,7 +140,7 @@ const tabla = (piezas, precio, composicion) => ({
 export const categorias = [
   {
     id: 'tablas', grupo: 'tablas', nombre: 'Tablas', icono: 'tabla', diseno: 'tablas', banner: F('tabla-mixta'),
-    bajada: 'De 14 a 120 piezas. Toca una tabla para ver qué trae.',
+    bajada: 'De 14 a 120 piezas. Toca una tabla para ver el detalle y sumar extras.',
     productos: [
       tabla(14, 6000, [p(10, 'Pollo tempura', 'tempura'), p(4, 'Giosas', 'giosa')]),
       tabla(20, 10000, [p(10, 'Pollo tempura', 'tempura'), p(10, 'Camarón envuelto en palta', 'palta')]),
@@ -152,7 +154,7 @@ export const categorias = [
     ],
   },
   {
-    id: 'tempura', grupo: 'tablas', sub: true, nombre: 'Tablas tempura', icono: 'tempura', diseno: 'tablas', banner: F('tabla-tempura'),
+    id: 'tempura', grupo: 'tablas', sub: true, nombre: 'Tablas tempura', icono: 'tempura', diseno: 'tablas', banner: F('tabla-tempura'), fotoEnCarta: true, encuadre: '50% 34%',
     bajada: 'Todo frito y crujiente.',
     productos: [
       { id: 'tempura-30', nombre: 'Tabla tempura 30 piezas', piezas: 30, precio: 12500, opciones: [extrasSushi], composicion: [p(10, 'Pollo tempura', 'tempura'), p(10, 'Camarón tempura', 'tempura'), p(10, 'Kanikama tempura', 'tempura')] },
@@ -167,7 +169,7 @@ export const categorias = [
     ],
   },
   {
-    id: 'barco', grupo: 'tablas', nombre: 'Barco de sushi', icono: 'barco', diseno: 'tablas', banner: F('barco'),
+    id: 'barco', grupo: 'tablas', nombre: 'Barco de sushi', icono: 'barco', diseno: 'tablas', banner: F('barco'), encuadre: '55% 50%',
     bajada: 'Para compartir. Todos incluyen topping de ceviche.', descEnBajada: true,
     productos: [30, 50, 80, 100].map((n, i) => ({
       id: `barco-${n}`, nombre: `Barco ${n} piezas`, piezas: n, precio: [20000, 27000, 37000, 43000][i],
@@ -190,7 +192,7 @@ export const categorias = [
     ],
   },
   {
-    id: 'handroll', grupo: 'rolls', nombre: 'Handrolls', icono: 'handroll', diseno: 'lista', banner: F('handroll'),
+    id: 'handroll', grupo: 'rolls', nombre: 'Handrolls', icono: 'handroll', diseno: 'lista', banner: F('handroll'), encuadre: '50% 4%',
     bajada: 'Agrégale palta, cebolla morada o pimentón rojo por $500.',
     productos: [
       ['pollo', 'Pollo', 3500], ['champinon', 'Champiñón', 3500], ['kanikama', 'Kanikama', 3500], ['palmito', 'Palmito', 3500],
@@ -245,7 +247,7 @@ export const categorias = [
     ],
   },
   {
-    id: 'bebestibles', grupo: 'picoteo', nombre: 'Bebestibles', icono: 'vaso', diseno: 'lista', banner: F('bebida'),
+    id: 'bebestibles', grupo: 'picoteo', nombre: 'Bebestibles', icono: 'vaso', diseno: 'lista', banner: F('bebida'), encuadre: '50% 42%', fotoVertical: true,
     bajada: 'El precio de los bebestibles lo confirma el local por WhatsApp.', // CONFIRMAR precios
     productos: [
       { id: 'bebida', nombre: 'Bebida', precio: null, img: F('bebida'), notaSugerida: 'Sabor (ej: Coca-Cola Zero)', opciones: [{ id: 'formato', titulo: 'Formato', tipo: 'uno', requerido: true, valores: [{ id: '350', nombre: '350 ml', precio: 0 }, { id: '1.5', nombre: '1,5 litros', precio: 0 }] }] },

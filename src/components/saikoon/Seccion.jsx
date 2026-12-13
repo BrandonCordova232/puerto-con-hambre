@@ -3,6 +3,7 @@ import { useCarrito } from '../../store/carrito.jsx';
 import { precio } from '../../lib/formato.js';
 import { precioDesde } from '../../lib/precio.js';
 import { IcoMas } from '../Iconos.jsx';
+import { Medida } from './Composicion.jsx';
 import { Sticker } from './Japon.jsx';
 import { NINJA_EN_FOTO } from './Escena.jsx';
 import { dormir } from './paleta.js';
@@ -44,23 +45,37 @@ export function Seccion({ categoria, subs = [], onAbrir }) {
         </div>
         {categoria.bajada && <p className="sk-sec__bajada">{categoria.bajada}</p>}
         {foto && (
-          <div className="sk-sec__foto-zona">
-            <img className="sk-sec__foto" src={foto} alt={`${categoria.nombre} de Saikoon Sushi`} loading="lazy" width="1200" height="560" />
+          <div className={`sk-sec__foto-zona ${categoria.fotoVertical ? 'sk-sec__foto-zona--vertical' : ''}`}>
+            <Foto categoria={categoria} />
             {NinjaFoto && <NinjaFoto className="sk-ninja-foto sk-deco" ref={dormir} />}
           </div>
         )}
       </div>
       <div className="sk-sec__carta">
         <Productos categoria={categoria} onAbrir={onAbrir} />
-        {subs.map((s) => (
-          <div key={s.id} id={`cat-${s.id}`} className="sk-sub" role="group" aria-labelledby={`t-${s.id}`}>
-            <h3 id={`t-${s.id}`} className="sk-sub__titulo">{s.nombre}</h3>
-            {s.bajada && <p className="sk-sec__bajada">{s.bajada}</p>}
-            <Productos categoria={s} onAbrir={onAbrir} />
-          </div>
-        ))}
+        {subs.map((s) => {
+          // Si la subsección es un solo recuadro con su mismo nombre (Torta de sushi), el título no se repite a la vista.
+          const repetido = s.productos.length === 1 && s.productos[0].caja && s.productos[0].nombre === s.nombre;
+          return (
+            <div key={s.id} id={`cat-${s.id}`} className="sk-sub" role="group" aria-labelledby={`t-${s.id}`}>
+              <h3 id={`t-${s.id}`} className={repetido ? 'sr-only' : 'sk-sub__titulo'}>{s.nombre}</h3>
+              {s.bajada && <p className="sk-sec__bajada">{s.bajada}</p>}
+              {s.fotoEnCarta && <Foto categoria={s} />}
+              <Productos categoria={s} onAbrir={onAbrir} />
+            </div>
+          );
+        })}
       </div>
     </section>
+  );
+}
+
+function Foto({ categoria }) {
+  return (
+    <img
+      className="sk-sec__foto" src={categoria.banner} alt={`${categoria.nombre} de Saikoon Sushi`}
+      loading="lazy" width="1200" height="560" style={categoria.encuadre ? { objectPosition: categoria.encuadre } : undefined}
+    />
   );
 }
 
@@ -116,17 +131,20 @@ function BotonMas({ producto, cuenta, onClick }) {
 function Item({ producto: p, categoria, onAbrir }) {
   const rapido = useAgregarRapido(onAbrir);
   const cuenta = useCuenta(p.id);
-  const nombre = categoria.diseno === 'tablas' && p.piezas ? `${p.piezas} piezas` : (p.corto ?? p.nombre);
-  const detalle = p.composicion ? resumenPiezas(p.composicion) : (categoria.descEnBajada ? null : p.descripcion);
+  const esTabla = categoria.diseno === 'tablas' && !!p.piezas;
+  const nombre = p.corto ?? p.nombre;
+  const descripcion = categoria.descEnBajada ? null : p.descripcion;
   return (
-    <li className="sk-item">
+    <li className={`sk-item ${esTabla ? 'sk-item--tabla' : ''} ${p.composicion || descripcion ? '' : 'sk-item--simple'}`}>
       <div className="sk-item__titulo">
-        <button type="button" className="sk-item__nombre" onClick={() => onAbrir(p)} aria-label={nombre === p.nombre ? undefined : p.nombre}>
-          {nombre}
+        <button type="button" className="sk-item__nombre" onClick={() => onAbrir(p)} aria-label={esTabla || nombre !== p.nombre ? p.nombre : undefined}>
+          {esTabla ? <><b>{p.piezas}</b> piezas</> : nombre}
         </button>
         {p.destacado && <span className="sk-item__marca">{p.destacado}</span>}
       </div>
-      {detalle && <p className={`sk-item__det ${p.composicion ? 'sk-item__det--piezas' : ''}`}>{detalle}</p>}
+      {p.composicion
+        ? <div className="sk-item__det"><Medida piezas={p.piezas} composicion={p.composicion} /></div>
+        : descripcion && <p className="sk-item__det">{descripcion}</p>}
       <span className="sk-item__guia" aria-hidden="true" />
       <Etiqueta producto={p} />
       <BotonMas producto={p} cuenta={cuenta} onClick={(e) => rapido(p, e)} />

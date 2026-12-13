@@ -1,13 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion, useDragControls } from 'motion/react';
-import { tiposPieza } from '../../data/saikoon.js';
 import { useCarrito } from '../../store/carrito.jsx';
 import { precio } from '../../lib/formato.js';
 import { DIAS } from '../../lib/dias.js';
 import { faltantes, precioDesde, precioUnitario, seleccionInicial } from '../../lib/precio.js';
 import { useMedia } from '../../lib/useMedia.js';
 import { IcoCerrar, IcoChequeo, IcoMas, IcoMenos } from '../Iconos.jsx';
-import { BarraComposicion } from './Composicion.jsx';
+import { DibujoPieza, TablaServida } from './Piezas.jsx';
 
 export function HojaProducto({ producto, dia, onCerrar }) {
   const escritorio = useMedia('(min-width: 768px)');
@@ -93,11 +92,11 @@ function Contenido({ producto, dia, onCerrar, escritorio }) {
             {producto.composicion && (
               <section className="sk-grupo" aria-labelledby="h-trae">
                 <h3 id="h-trae" className="sk-grupo__titulo">Qué trae</h3>
-                <BarraComposicion composicion={producto.composicion} animar />
+                <TablaServida composicion={producto.composicion} />
                 <ul className="sk-trae">
                   {producto.composicion.map((c, i) => (
                     <li key={`${c.texto}-${i}`}>
-                      <i style={{ background: tiposPieza[c.tipo].color }} />
+                      <DibujoPieza pieza={c} className="sk-trae__pieza" />
                       <strong>{c.n}</strong>
                       <span>{c.texto}</span>
                     </li>
