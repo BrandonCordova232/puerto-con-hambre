@@ -70,12 +70,24 @@ export function Seccion({ categoria, subs = [], onAbrir }) {
   );
 }
 
+/** Las imágenes de categoría hechas con IA (16:9) se ven enteras y llevan el aviso de que son referenciales. */
+const esReferencial = (src) => src.includes('/categoria-');
+
 function Foto({ categoria }) {
-  return (
+  const referencial = esReferencial(categoria.banner);
+  const img = (
     <img
       className="sk-sec__foto" src={categoria.banner} alt={`${categoria.nombre} de Saikoon Sushi`}
-      loading="lazy" width="1200" height="560" style={categoria.encuadre ? { objectPosition: categoria.encuadre } : undefined}
+      loading="lazy" width={referencial ? 1600 : 1200} height={referencial ? 900 : 560}
+      style={categoria.encuadre ? { objectPosition: categoria.encuadre } : undefined}
     />
+  );
+  if (!referencial) return img;
+  return (
+    <figure className="sk-foto-ref">
+      {img}
+      <figcaption className="sk-foto-ref__aviso">Imagen referencial</figcaption>
+    </figure>
   );
 }
 

@@ -309,18 +309,24 @@ html.sin-scroll, html.sin-scroll body { overflow: hidden; }
   .sk-sec__foto-zona--vertical .sk-sec__foto { aspect-ratio: 4 / 5; }
   .sk-sec__foto-zona--vertical .sk-ninja-foto { right: -8px; bottom: -14px; width: 66px; }
 }
-@media (min-width: 600px) and (max-width: 959px) { .sk .sk-sec__foto-zona:not(.sk-sec__foto-zona--vertical) .sk-sec__foto, .sk .sk-sub > .sk-sec__foto { aspect-ratio: 16 / 6; } }
+/* Imágenes referenciales de categoría: siempre enteras (16:9), para que no se corte nada, con su aviso abajo. */
+.sk-foto-ref { position: relative; margin: 0; }
+.sk-foto-ref__aviso {
+  position: absolute; left: 8px; bottom: 8px; padding: 3px 8px; border-radius: var(--r-s);
+  background: rgba(17, 17, 19, .66); color: #fff; font-size: 10.5px; font-weight: 700; line-height: 1.25; pointer-events: none;
+}
+@media (min-width: 600px) and (max-width: 959px) { .sk-sec__foto-zona:not(.sk-sec__foto-zona--vertical), .sk-sub > .sk-foto-ref { max-width: 560px; } }
 .sk-sub { margin-top: 26px; scroll-margin-top: calc(var(--cab) + var(--tabs) + var(--seg-top) + 6px); }
 .sk-sub__titulo { margin-bottom: 4px; font-size: 21px; font-weight: 900; font-style: italic; text-transform: uppercase; letter-spacing: -.005em; line-height: 1.1; color: var(--rojo); }
 .sk-sub > .sk-sec__bajada { margin-bottom: 10px; }
-.sk-sub > .sk-sec__foto { margin-bottom: 12px; }
+.sk-sub > .sk-sec__foto, .sk-sub > .sk-foto-ref { margin-bottom: 12px; }
 @media (min-width: 960px) {
   .sk-sec { display: grid; grid-template-columns: 380px minmax(0, 1fr); gap: 0 48px; align-items: start; padding-top: 44px; }
   .sk-rotulo { white-space: nowrap; }
   .sk-sec__lado { position: sticky; top: calc(var(--cab) + var(--tabs) + var(--seg-top) + 24px); }
-  .sk .sk-sec__foto-zona:not(.sk-sec__foto-zona--vertical) .sk-sec__foto { aspect-ratio: 4 / 3; }
   .sk-sec .sk-sec__foto-zona--vertical { width: 240px; }
-  .sk .sk-sub > .sk-sec__foto { aspect-ratio: 16 / 5; }
+  /* Del mismo tamaño que la imagen de la columna izquierda. */
+  .sk-sub > .sk-foto-ref { max-width: 380px; }
   .sk-sec__carta { padding-top: 0; }
 }
 

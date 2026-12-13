@@ -7,6 +7,7 @@
 
 const F = (n) => `img/saikoon/${n}.webp`; // foto real del local
 const I = (n) => `img/ilus/${n}.svg`; // ilustración provisoria (reemplazable por foto)
+const R = (n) => `img/saikoon/categoria-${n}.webp`; // imagen referencial de la categoría (hecha con IA): va con su aviso
 
 export const local = {
   id: 'saikoon',
@@ -139,7 +140,7 @@ const tabla = (piezas, precio, composicion) => ({
 
 export const categorias = [
   {
-    id: 'tablas', grupo: 'tablas', nombre: 'Tablas', icono: 'tabla', diseno: 'tablas', banner: F('tabla-mixta'),
+    id: 'tablas', grupo: 'tablas', nombre: 'Tablas', icono: 'tabla', diseno: 'tablas', banner: R('tablas'),
     bajada: 'De 14 a 120 piezas. Toca una tabla para ver el detalle y sumar extras.',
     productos: [
       tabla(14, 6000, [p(10, 'Pollo tempura', 'tempura'), p(4, 'Giosas', 'giosa')]),
@@ -154,7 +155,7 @@ export const categorias = [
     ],
   },
   {
-    id: 'tempura', grupo: 'tablas', sub: true, nombre: 'Tablas tempura', icono: 'tempura', diseno: 'tablas', banner: F('tabla-tempura'), fotoEnCarta: true, encuadre: '50% 34%',
+    id: 'tempura', grupo: 'tablas', sub: true, nombre: 'Tablas tempura', icono: 'tempura', diseno: 'tablas', banner: R('tempura'), fotoEnCarta: true,
     bajada: 'Todo frito y crujiente.',
     productos: [
       { id: 'tempura-30', nombre: 'Tabla tempura 30 piezas', piezas: 30, precio: 12500, opciones: [extrasSushi], composicion: [p(10, 'Pollo tempura', 'tempura'), p(10, 'Camarón tempura', 'tempura'), p(10, 'Kanikama tempura', 'tempura')] },
@@ -169,7 +170,7 @@ export const categorias = [
     ],
   },
   {
-    id: 'barco', grupo: 'tablas', nombre: 'Barco de sushi', icono: 'barco', diseno: 'tablas', banner: F('barco'), encuadre: '55% 50%',
+    id: 'barco', grupo: 'tablas', nombre: 'Barco de sushi', icono: 'barco', diseno: 'tablas', banner: R('barco'),
     bajada: 'Para compartir. Todos incluyen topping de ceviche.', descEnBajada: true,
     productos: [30, 50, 80, 100].map((n, i) => ({
       id: `barco-${n}`, nombre: `Barco ${n} piezas`, piezas: n, precio: [20000, 27000, 37000, 43000][i],
@@ -177,13 +178,13 @@ export const categorias = [
     })),
   },
   {
-    id: 'torta', grupo: 'tablas', sub: true, nombre: 'Torta de sushi', icono: 'torta', diseno: 'tablas',
+    id: 'torta', grupo: 'tablas', sub: true, nombre: 'Torta de sushi', icono: 'torta', diseno: 'tablas', banner: R('torta'), fotoEnCarta: true,
     productos: [
       { id: 'torta-sushi', nombre: 'Torta de sushi', piezas: 70, precio: 26000, img: I('torta-sushi'), caja: '70 piezas', descripcion: '70 piezas armadas en forma de torta.', opciones: [extrasSushi] },
     ],
   },
   {
-    id: 'rolls', grupo: 'rolls', nombre: 'Rolls especiales', icono: 'roll', diseno: 'tarjetas',
+    id: 'rolls', grupo: 'rolls', nombre: 'Rolls especiales', icono: 'roll', diseno: 'tarjetas', banner: R('rolls'),
     productos: [
       { id: 'acevichado-frio', nombre: 'Acevichado frío', precio: 8500, img: I('acevichado-frio'), descripcion: 'Relleno de queso, cebollín y palta. Incluye topping de ceviche y salsa acevichada.', opciones: [extrasSushi] },
       { id: 'acevichado-caliente', nombre: 'Acevichado caliente', precio: 9000, img: I('acevichado-caliente'), descripcion: 'Relleno de camarón, queso, cebollín y palta, en tempura. Incluye topping de ceviche y salsa acevichada.', opciones: [extrasSushi] },
@@ -192,7 +193,7 @@ export const categorias = [
     ],
   },
   {
-    id: 'handroll', grupo: 'rolls', nombre: 'Handrolls', icono: 'handroll', diseno: 'lista', banner: F('handroll'), encuadre: '50% 4%',
+    id: 'handroll', grupo: 'rolls', nombre: 'Handrolls', icono: 'handroll', diseno: 'lista', banner: R('handroll'),
     bajada: 'Agrégale palta, cebolla morada o pimentón rojo por $500.',
     productos: [
       ['pollo', 'Pollo', 3500], ['champinon', 'Champiñón', 3500], ['kanikama', 'Kanikama', 3500], ['palmito', 'Palmito', 3500],
@@ -200,7 +201,7 @@ export const categorias = [
     ].map(([id, nombre, precio]) => ({ id: `handroll-${id}`, nombre: `Handroll ${nombre.toLowerCase()}`, corto: nombre, precio, img: F('handroll'), opciones: [extrasHandroll] })),
   },
   {
-    id: 'especiales', grupo: 'rolls', nombre: 'Sushi Burger y más', icono: 'burger', diseno: 'tarjetas', banner: F('sushi-burger-2'),
+    id: 'especiales', grupo: 'rolls', nombre: 'Sushi Burger y más', icono: 'burger', diseno: 'tarjetas', banner: R('especiales'),
     productos: [
       { id: 'sushi-burger', nombre: 'Sushi Burger', precio: 6000, img: F('sushi-burger'), destacado: 'Nuevo', caja: 'Pollo, camarón, salmón, palmito o kanikama', descripcion: 'Hamburguesa de arroz apanada, rellena con tu proteína, palta y queso.', opciones: [{ id: 'proteina', titulo: 'Elige la proteína', tipo: 'uno', requerido: true, valores: proteinasBurger }] },
       {
@@ -224,7 +225,7 @@ export const categorias = [
     ],
   },
   {
-    id: 'adicionales', grupo: 'picoteo', nombre: 'Adicionales', icono: 'frito', diseno: 'tarjetas', banner: F('papas'),
+    id: 'adicionales', grupo: 'picoteo', nombre: 'Adicionales', icono: 'frito', diseno: 'tarjetas', banner: R('adicionales'),
     productos: [
       { id: 'giosas', nombre: 'Giosas', unidades: '8 un.', precio: 4500, img: I('giosas') },
       { id: 'arrollados', nombre: 'Arrollados', unidades: '6 un.', precio: 4000, img: I('arrollados') },
@@ -238,7 +239,7 @@ export const categorias = [
     ],
   },
   {
-    id: 'agregados', grupo: 'picoteo', nombre: 'Agregados', icono: 'salsa', diseno: 'lista',
+    id: 'agregados', grupo: 'picoteo', nombre: 'Agregados', icono: 'salsa', diseno: 'lista', banner: R('agregados'),
     productos: [
       { id: 'envoltura-extra', nombre: 'Envoltura extra', precio: 0, img: I('envolturas'), descripcion: 'Indica en la nota para qué roll es.', opciones: [{ id: 'envoltura', titulo: 'Envoltura', tipo: 'uno', requerido: true, valores: [['Palta', 1000], ['Queso', 1000], ['Salmón', 1000], ['Tempura', 800], ['Sésamo', 800], ['Ciboulette', 800]].map(([n, pr]) => ({ id: n, nombre: n, precio: pr })) }] },
       { id: 'wasabi', nombre: 'Wasabi', precio: 500, img: F('wasabi-jengibre') },

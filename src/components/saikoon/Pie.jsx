@@ -39,7 +39,7 @@ export function Pie({ local }) {
           <IcoMapa size={18} />
         </a>
       </div>
-      <p className="sk-contenedor sk-pie__creditos">Fotos: Saikoon Sushi. Ilustraciones referenciales hasta contar con fotos de cada producto.</p>
+      <p className="sk-contenedor sk-pie__creditos">Fotos: Saikoon Sushi. Las imágenes de cada categoría y las ilustraciones son referenciales, hasta contar con fotos de cada producto.</p>
     </footer>
   );
 }
