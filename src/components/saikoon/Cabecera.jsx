@@ -21,7 +21,7 @@ export function Cabecera({ onCarrito }) {
       <div className="sk-cab__in sk-contenedor">
         <a href="#/" className="sk-cab__volver" aria-label="Volver al mapa de Puerto con Hambre">
           <IcoAtras size={20} />
-          <Simbolo size={28} />
+          <span className="simbolo"><Simbolo size={28} /></span>
           <span>Mapa</span>
         </a>
         <button type="button" className="sk-cab__marca" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })} aria-label="Ir al inicio">
