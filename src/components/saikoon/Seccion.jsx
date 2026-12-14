@@ -3,7 +3,7 @@ import { useCarrito } from '../../store/carrito.jsx';
 import { precio } from '../../lib/formato.js';
 import { precioDesde } from '../../lib/precio.js';
 import { IcoMas } from '../Iconos.jsx';
-import { Medida } from './Composicion.jsx';
+import { ListaPiezas } from './Composicion.jsx';
 import { Sticker } from './Japon.jsx';
 import { NINJA_EN_FOTO } from './Escena.jsx';
 import { dormir } from './paleta.js';
@@ -155,7 +155,7 @@ function Item({ producto: p, categoria, onAbrir }) {
         {p.destacado && <span className="sk-item__marca">{p.destacado}</span>}
       </div>
       {p.composicion
-        ? <div className="sk-item__det"><Medida piezas={p.piezas} composicion={p.composicion} /></div>
+        ? <div className="sk-item__det"><ListaPiezas composicion={p.composicion} /></div>
         : descripcion && <p className="sk-item__det">{descripcion}</p>}
       <span className="sk-item__guia" aria-hidden="true" />
       <Etiqueta producto={p} />

@@ -362,17 +362,23 @@ html.sin-scroll, html.sin-scroll body { overflow: hidden; }
 .sk-item--tabla .sk-item__titulo::before { display: none; }
 .sk-item--tabla .sk-item__nombre { display: inline-flex; align-items: baseline; gap: 6px; font-size: 14px; line-height: 1; }
 .sk-item--tabla .sk-item__nombre b { font-family: 'Bebas Neue', sans-serif; font-weight: 400; font-size: 36px; line-height: .8; letter-spacing: .01em; font-variant-numeric: tabular-nums; }
-.sk-item--tabla .sk-item__det { margin-top: 8px; padding-left: 0; }
-.sk-medida__barra { display: flex; gap: 2px; height: 8px; margin-bottom: 8px; border-radius: 3px; overflow: hidden; }
-.sk-medida__barra i { flex-basis: 0; min-width: 0; }
-.sk-medida__piezas { list-style: none; margin: 0; padding: 0; }
-.sk-medida__piezas li { display: inline; margin-right: 10px; }
-.sk-medida__pieza { display: inline-block; width: 17px; height: auto; margin-right: 4px; vertical-align: -5px; }
-.sk-medida__piezas span, .sk-medida__mas { white-space: nowrap; }
-.sk-medida__barra i { box-shadow: inset 0 0 0 1px rgba(17, 17, 19, .1); }
-.sk-medida__mas { font-weight: 700; color: var(--rojo-osc); }
-@media (max-width: 759px) { .sk-medida__piezas .sk-medida__extra { display: none; } }
-@media (min-width: 760px) { .sk-medida__piezas .sk-medida__mas { display: none; } }
+.sk-item--tabla .sk-item__det { margin-top: 10px; padding-left: 0; }
+/* Tablas: el precio y el + en la línea del número; la lista de piezas debajo, a todo el ancho. */
+.sk-item--tabla { grid-template-areas: "nombre guia precio mas" "det det det det"; }
+/* Piezas: una por línea, con dibujo, cantidad alineada y nombre. */
+.sk-piezas { display: grid; gap: 5px 20px; margin: 0; padding: 0; list-style: none; }
+.sk-piezas li { display: grid; grid-template-columns: 18px 2ch minmax(0, 1fr); align-items: center; column-gap: 7px; min-width: 0; }
+.sk-piezas__dibujo { width: 18px; height: auto; }
+.sk-piezas b { font-weight: 800; color: var(--texto); text-align: right; font-variant-numeric: tabular-nums; }
+.sk-piezas span { min-width: 0; }
+.sk-piezas .sk-piezas__mas { display: block; padding-left: 25px; font-weight: 700; color: var(--rojo-osc); }
+@media (max-width: 759px) { .sk-piezas .sk-piezas__extra { display: none; } }
+@media (min-width: 760px) {
+  /* Dos columnas juntas, no separadas por media pantalla. */
+  .sk-piezas { grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 560px; }
+  .sk-piezas .sk-piezas__mas { display: none; }
+}
+@media (min-width: 1100px) { .sk-piezas { grid-template-columns: repeat(3, minmax(0, 1fr)); max-width: none; } }
 /* La línea guía solo aparece si hay espacio para leerla como línea. */
 .sk-item__guia { grid-area: guia; align-self: center; container-type: inline-size; }
 @container (min-width: 18px) { .sk-item__guia::before { content: ''; display: block; border-top: 1.5px solid rgba(228, 37, 43, .55); } }
